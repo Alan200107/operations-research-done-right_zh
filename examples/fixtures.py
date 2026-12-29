@@ -1,4 +1,4 @@
-"""第 8 章 · 多一套治具值多少？运行 python3 examples/08.py。"""
+"""第 09 章 · 多一套治具值多少？运行 python3 examples/fixtures.py。"""
 
 from fractions import Fraction
 from itertools import permutations

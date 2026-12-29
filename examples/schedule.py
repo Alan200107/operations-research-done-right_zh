@@ -1,4 +1,4 @@
-"""第 14、19、20 章与项目 A。运行 python examples/schedule.py。"""
+"""第 16、21、22 章与项目 A。运行 python examples/schedule.py。"""
 from ortools.sat.python import cp_model
 if __package__:
     from .workshop import NOW, read_tasks, edd, timeline, cost, candidates, validate
@@ -6,7 +6,8 @@ else:
     from workshop import NOW, read_tasks, edd, timeline, cost, candidates, validate
 
 
-def solve(tasks, outage):
+def optimize(tasks, outage, seconds=None):
+    """返回候选表、求解状态与成本下界。只有给定时限时才接受未证最优。"""
     validate(tasks)
     model = cp_model.CpModel()
     # 即使等到停机结束、工序全部释放，再逐道串行加工，也可在这个界内完工。
@@ -40,10 +41,24 @@ def solve(tasks, outage):
     model.minimize(sum(terms))
     solver = cp_model.CpSolver()
     solver.parameters.num_search_workers = 1  # 减少并行搜索造成的并列解差异。
+    if seconds is not None:
+        if not 0 < seconds < float("inf"):
+            raise ValueError("求解时间上限必须为正有限秒数")
+        solver.parameters.max_time_in_seconds = seconds
     status = solver.solve(model)
-    if status != cp_model.OPTIMAL:
+    if seconds is not None and status == cp_model.UNKNOWN:
+        # 此时无可用排程。拖期非负，所以 0 仍是有效下界。
+        return None, "UNKNOWN", 0
+    if status != cp_model.OPTIMAL and not (seconds is not None and status == cp_model.FEASIBLE):
         raise RuntimeError(f"未证最优，状态为 {solver.status_name(status)}")
-    return {op: (solver.value(start[op]), solver.value(end[op])) for op in start}
+    plan = {op: (solver.value(start[op]), solver.value(end[op])) for op in start}
+    return plan, solver.status_name(status), int(solver.best_objective_bound)
+
+
+def solve(tasks, outage):
+    """四个手算情景要求最优性证明。"""
+    plan, _, _ = optimize(tasks, outage)
+    return plan
 
 
 def check(rows, tasks, outage):

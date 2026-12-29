@@ -101,13 +101,13 @@ def earliest(op, plan, tasks, outage):
     return start
 
 
-def edd(tasks, outage):
-    """每个时刻按交期、工单字母扫描，受阻就跳过，允许多道工序同时开工。"""
+def dispatch(tasks, outage, priority):
+    """先选最早能开工的工序，再按给定优先级和编号打破平局。"""
     validate(tasks)
-    order = sorted(tasks, key=lambda op: (tasks[op]["due"], op))
+    order = sorted(tasks, key=lambda op: (priority(tasks[op]), op))
     plan = {}
     while len(plan) < len(tasks):
-        # 跳过无人能开工的空档。并列时 min 保留交期排序中的第一项。
+        # 跳过无人能开工的空档。并列时 min 保留优先级排序中的第一项。
         starts = [(op, earliest(op, plan, tasks, outage)) for op in order if op not in plan]
         ready = [(op, t) for op, t in starts if t is not None]
         if not ready:
@@ -115,6 +115,11 @@ def edd(tasks, outage):
         op, t = min(ready, key=lambda pair: pair[1])
         plan[op] = (t, t + tasks[op]["duration"])
     return plan
+
+
+def edd(tasks, outage):
+    """同一时刻能开工的工序按最早交期优先。"""
+    return dispatch(tasks, outage, lambda task: task["due"])
 
 
 def cost(plan, tasks):

@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-CHAPTERS = [f"chapters/{i:02}.md" for i in range(1, 21)]
+CHAPTERS = [f"chapters/{i:02}.md" for i in range(1, 23)]
 PROJECTS = [f"projects/{i}.md" for i in "ABC"]
 FENCE = re.compile(r"^(`{3,}|~{3,})[ \t]*(\w*)[ \t]*\n(.*?)^\1[ \t]*$", re.M | re.S)
 
@@ -31,7 +31,7 @@ def links(name, text):
                 and target.is_relative_to(ROOT) and target.is_file(),
                 f"{name} 本地链接失效 {href}")
         chapter_ref = re.fullmatch(r"第 (\d\d) 章", label)
-        project_ref = re.fullmatch(r"项目 ([ABC])", label)
+        project_ref = re.fullmatch(r"(?:项目|案例) ([ABC])", label)
         if chapter_ref:
             require(target == ROOT / "chapters" / (chapter_ref[1]+".md"), f"{name} {label} 指向了 {href}")
         if project_ref:
@@ -67,8 +67,8 @@ def chapter(name, text):
             f"{name} 自测题")
     require(interview.partition("<details>")[0].strip(), f"{name} 面试追问题面")
     labels = re.findall(r"<details>\s*<summary>(.+?)</summary>\s*(?!</details>)\S", text)
-    require(labels == ["核对判断"] + ["提示与解答"] * 3 + ["参考回答"]
-            and review.count("<details>") == 3 and interview.count("<details>") == 1,
+    require(labels == ["核对判断"] + ["先看提示", "核对解答"] * 3 + ["参考回答"]
+            and review.count("<details>") == 6 and interview.count("<details>") == 1,
             f"{name} 折叠解答")
 
 
@@ -79,7 +79,7 @@ def catalog(docs):
     paths, totals = [], []
     titles = {"README.md": "全书目录"}
     for hours, part in zip(parts[2::3], parts[3::3]):
-        rows = re.findall(r"^\| \[([^]]+)\]\(([^)]+\.md)\) \|.*\| (\d+) \|$", part, re.M)
+        rows = re.findall(r"^\| \[([^]]+)\]\(([^)]+\.md)\) \|.*\| (\d+(?:\.5)?) \|$", part, re.M)
         subtotal = 0
         for label, name, amount in rows:
             paths.append(name)
@@ -87,30 +87,36 @@ def catalog(docs):
             require(name in docs, f"目录文件缺失 {name}")
             text = docs[name]
             key, title = Path(name).stem, label.split(maxsplit=1)[-1]
-            prefix = f"第 {key} 章" if name in CHAPTERS else f"项目 {key}"
+            prefix = f"第 {key} 章" if name in CHAPTERS else "案例 B" if key == "B" else f"项目 {key}"
             require(label.split()[0] == key and text.startswith(f"# {prefix}　{title}\n"),
                     f"{name} 与目录题名不一致")
-            require(re.findall(r"^先修.+·\s*(\d+) 小时$", text, re.M) == [amount],
+            require(re.findall(r"^先修.+·\s*(\d+(?:\.5)?) 小时$", text, re.M) == [amount],
                     f"{name} 与目录学时不一致")
+            for group in re.findall(r"^先修.*?第 ([\d、]+) 章", text, re.M):
+                for prerequisite in group.split("、"):
+                    require(f"chapters/{prerequisite}.md" in paths[:-1], f"{name} 先修顺序错误")
             if name in PROJECTS:
                 steps = re.findall(r"^## 第.+步.*?(\d+) 小时", text, re.M)
                 require(sum(map(int, steps)) == int(amount), f"{name} 步骤学时")
-            subtotal += int(amount)
+            subtotal += float(amount)
         require(subtotal == int(hours), f"第 {len(totals)+1} 篇合计 {subtotal} 小时，与目录不符")
         totals.append(subtotal)
-    require(paths == CHAPTERS + PROJECTS, "目录必须按顺序列齐 20 章和项目 A、B、C")
+    require(paths == CHAPTERS + PROJECTS, "目录必须按顺序列齐 22 章、项目 A、案例 B 与项目 C")
     for i, path in enumerate(paths):
-        # 第一页没有上一页，最后一页没有下一页，第 20 章接项目 A。
+        # 第一页没有上一页，最后一页没有下一页，第 22 章接项目 A。
         adjacent = paths[max(0, i-1):i] + ["README.md"] + paths[i+1:i+2]
         expected = [(titles[name], "../" + name) for name in adjacent]
         footer = docs[path].rpartition("\n---\n")[2]
         actual = re.findall(r"\[([^]]+)\]\(([^)]+)\)", footer)
         require(actual == expected, f"{path} 上一页、目录或下一页不符，应为 {expected}")
-    require(sum(totals[:6]) == 52 and totals[6] == 16, f"各篇学时 {totals}")
+    require(totals == [10, 7, 15, 8, 6, 3, 19], f"各篇学时 {totals}")
+    budget = re.findall(r"^\| ([\d.]+) 小时 \| (\d+) 分 \| (\d+) 分 \| (\d+) 分 \|$", readme, re.M)
+    require(len(budget) == 7 and all(float(h)*60 == sum(map(int, items)) for h,*items in budget),
+            "逐章时间表与总分钟数不符")
     summary = next((s for s in readme.splitlines() if "全书预计" in s), "")
-    require(re.findall(r"(\d+) 小时", summary) == ["78", "2", "52", "16", "8"]
+    require(re.findall(r"(\d+) 小时", summary) == ["78", "2", "49", "19", "8", "80", "2"]
             and re.search(r"^## 准备环境.*·\s*2 小时$", readme, re.M)
-            and "预留的 8 小时" in readme, "README 学时应为 2 + 52 + 16 + 8 = 78")
+            and "预留的 8 小时" in readme, "README 学时应为 2 + 49 + 19 + 8 = 78")
 
 
 def run(label, *args, code=None):
@@ -131,7 +137,11 @@ def examples(directory):
         args = [directory] if path.name == "replay.py" else []
         outputs[path.name] = run(path.name, path, *args)
     expected = {
-        "08.py": ["LP 成本 5 整数成本 8 绝对差 3"],
+        "fixtures.py": ["LP 成本 5 整数成本 8 绝对差 3"],
+        "portfolio.py": ["4.0 0.50 0.50 4.00 1.118 0.3750"],
+        "formulations.py": ["loose 18.0 48.0", "tight 42.0 48.0", "cover 47.571429 48.0"],
+        "benchmark.py": ["8 个小例通过", "60 条实验记录"],
+        "serving.py": ["通过 3 组负载、4 种策略及队列守恒检查"],
         "linear.py": ["容量 10，最低成本 30", "M = 100，松弛下界 32.4，整数成本 54"],
         "workshop.py": ["正常 加权拖期减少 1 格", "仅插单 加权拖期减少 8 格"],
         "schedule.py": ["穷举最优值 3 最早交期 11", "CP-SAT 3 "],
@@ -157,8 +167,7 @@ def examples(directory):
 
 
 def regressions(directory):
-    from importlib import import_module
-    from examples import replay, schedule, workshop
+    from examples import fixtures as fixture, formulations, portfolio, replay, schedule, workshop
 
     def reject(error, fn, *args):
         try:
@@ -167,7 +176,10 @@ def regressions(directory):
             return
         require(False, f"{fn.__name__} 未拒绝错误输入")
 
-    fixture = import_module("examples.08")
+    reject(ValueError, portfolio.solve, 7)
+    reject(ValueError, portfolio.check, 4, (0.8, 0.2), 0.4)
+    reject(ValueError, formulations.verify, [8, 4, 0], [1e-7, 1, 0], 30)
+    require(formulations.verify([8, 4, 0], [1, 1, 0], 48) == 48, "错误拒绝最优方案")
     require(fixture.violations([[1, 0, 0], [0, 1]], 2), "漏查不等长矩阵")
     reject(ValueError, fixture.lp_optimum, -1)
     directory = Path(directory)
@@ -218,15 +230,17 @@ def main():
             chapter(name, text)
     require(list(docs) == ["README.md", *CHAPTERS, *PROJECTS], "章节或项目文件不齐")
     catalog(docs)
-    print(f"通过　{local} 个本地链接，23 页导航，20 章，60 判断题、60 自测题、20 面试追问，3 个项目，78 小时")
+    print(f"通过　{local} 个本地链接，25 页导航，22 章，66 判断题、66 自测题、22 面试追问，两项实战与一个案例，78 小时")
     results = {}
     for name, line, code in blocks:
         require(code.strip(), f"{name}:{line} 空代码块")
         results.setdefault(name, []).append(run(f"{name}:{line}", "-", code=code))
     for name in [*CHAPTERS, *PROJECTS]:
-        if name not in ("chapters/08.md", "projects/A.md"):
+        if name not in ("chapters/09.md", "projects/A.md"):
             require(name in results, f"{name} 缺少 Python 实验")
-    for name, value in [("chapters/11.md", "4 2 1.5 2.0"),
+    for name, value in [("chapters/05.md", "4.0 4.00 1.118 0.3750"),
+                        ("chapters/12.md", "4 2 1.5 2.0"),
+                        ("chapters/14.md", "cover 47.5714 48.0"),
                         ("projects/B.md", "0.5 50 100 接 拒 10"),
                         ("projects/C.md", "1.6 3 0.6 0.5")]:
         require(any(value in out for out in results[name]), f"{name} 实验输出缺少 {value}")

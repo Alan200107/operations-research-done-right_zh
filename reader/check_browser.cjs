@@ -11,7 +11,7 @@ const root = path.resolve(__dirname, "..");
 const index = path.join(root, "index.html");
 const url = process.argv[2] || pathToFileURL(index).href;
 const python = process.env.PYTHON || "python3";
-const ids = Array.from({length:20}, (_,i) => "c"+String(i+1).padStart(2,"0")).concat("cA","cB","cC");
+const ids = Array.from({length:22}, (_,i) => "ch"+String(i+1).padStart(2,"0")).concat("cA","cB","cC");
 
 async function navigationBatch(page,sections) {
   await page.addScriptTag({path:path.join(__dirname,"checks.js")});
@@ -95,14 +95,14 @@ async function exercises(page) {
     }
     return [checked,answers.length,document.querySelectorAll("math").length];
   });
-  assert.equal(report[0],120);
+  assert.equal(report[0],132);
   console.log("判断选项、折叠区和公式",report);
-  const scenarios = [["c04",12,"成本 24 元"],["c08",1,"整数成本 8"],["c16",7,"平均损失 4"],
-                     ["c17",60,"无差异"],["c18",8,"期望成本 18"]];
+  const scenarios = [["ch05",4,"收益乘子 0.3750"],["ch14",8,"下界 41.00"],["ch04",12,"成本 24 元"],["ch09",1,"整数成本 8"],["ch18",7,"平均损失 4"],
+                     ["ch19",60,"无差异"],["ch20",8,"期望成本 18"]];
   for (const [id,k,result] of scenarios) {
     await page.goto(url+"#"+id);
     const range = page.locator("#"+id+"-range");
-    await range.fill("0"); await range.fill(String(k));
+    await range.fill(await range.getAttribute("max")); await range.fill(String(k));
     assert.ok((await page.locator("#"+id+" .lab output").textContent()).includes(result),id);
   }
   await page.goto(url+"#cA");
@@ -115,41 +115,41 @@ async function exercises(page) {
 
 async function records(page,context) {
   const other=await context.newPage();
-  await page.goto(url+"#c01");
-  await other.goto(url+"#c04");
+  await page.goto(url+"#ch01");
+  await other.goto(url+"#ch04");
   const note="临界点 <b>12</b>";
-  await page.fill("#c01 textarea",note);
-  await other.fill("#c04 textarea","第二个标签页");
+  await page.fill("#ch01 textarea",note);
+  await other.fill("#ch04 textarea","第二个标签页");
   await page.reload();
-  assert.equal(await page.inputValue("#c01 textarea"),note);
-  assert.equal(await page.inputValue("#c04 textarea"),"第二个标签页");
+  assert.equal(await page.inputValue("#ch01 textarea"),note);
+  assert.equal(await page.inputValue("#ch04 textarea"),"第二个标签页");
   await other.close();
-  const mins=page.locator("#c01 input[type=number]");
+  const mins=page.locator("#ch01 input[type=number]");
   await mins.fill("91"); await mins.fill("-2"); await mins.blur();
   assert.equal(await mins.inputValue(),"91");
-  await page.locator("#c01 .picks button").nth(1).click();
-  await page.check("#c01 input[type=checkbox]");
+  await page.locator("#ch01 .picks button").nth(1).click();
+  await page.check("#ch01 input[type=checkbox]");
   await page.click("#theme");
   await page.click("#status");
   assert.equal(await page.locator("#entries b").count(),0);
-  assert.ok((await page.locator("#stats").textContent()).includes("1 / 23"));
+  assert.ok((await page.locator("#stats").textContent()).includes("1 / 25"));
   const event=page.waitForEvent("download");
   await page.click("#save");
   const backup=await (await event).path();
   const data=JSON.parse(fs.readFileSync(backup,"utf8"));
-  assert.equal(data.units.c01.note,note);
-  assert.equal(data.units.c01.answers[0],"错");
+  assert.equal(data.units.ch01.note,note);
+  assert.equal(data.units.ch01.answers[0],"错");
   await page.setInputFiles("#upload",{name:"bad.json",mimeType:"application/json",
     buffer:Buffer.from('{"version":1,"units":[]}')});
   await page.getByText("导入失败",{exact:false}).waitFor();
-  await page.goto(url+"#c01"); await page.fill("#c01 textarea","另一条记录");
+  await page.goto(url+"#ch01"); await page.fill("#ch01 textarea","另一条记录");
   await page.click("#status");
   page.once("dialog",d=>d.accept());
   await page.setInputFiles("#upload",backup);
-  await page.getByText("已导入 23",{exact:false}).waitFor();
+  await page.getByText("已导入 25",{exact:false}).waitFor();
   await page.reload();
-  assert.equal(await page.inputValue("#c01 textarea"),note);
-  assert.equal(await page.locator("#c01 .pass").count(),1);
+  assert.equal(await page.inputValue("#ch01 textarea"),note);
+  assert.equal(await page.locator("#ch01 .pass").count(),1);
   assert.equal(await page.locator("html[data-night]").count(),1);
   await page.click("#theme");
   // 在旧版存档上同时写两章，刷新后再检查原始数据和新改动。
@@ -157,15 +157,46 @@ async function records(page,context) {
   try {
     const a=await legacy.newPage(), b=await legacy.newPage();
     await a.goto(url);
-    await a.evaluate(data=>localStorage.setItem("operations-research-zh-v1",JSON.stringify(data)),data);
+    const old={version:1,last:"c13",night:true,units:{}};
+    for(const id of Array.from({length:20},(_,i)=>"c"+String(i+1).padStart(2,"0")).concat("cA","cB","cC"))
+      old.units[id]={note:"记录 "+id,minutes:42,done:false,answers:["错","",""]};
+    old.units.c01=data.units.ch01;
+    await a.evaluate(value=>{
+      const key="operations-research-zh-v1";
+      localStorage.setItem(key,JSON.stringify(value));
+      localStorage.setItem(key+":c05",JSON.stringify({generation:"",value:{...value.units.c05,note:"匹配问题"}}));
+      localStorage.setItem(key+":last",JSON.stringify({generation:"",value:"c17"}));
+    },old);
     await a.reload();
-    assert.equal(await a.inputValue("#c01 textarea"),note);
-    await Promise.all([a.goto(url+"#c02"),b.goto(url+"#c03")]);
-    await Promise.all([a.fill("#c02 textarea","两台机器"),b.fill("#c03 textarea","双重检查")]);
+    assert.equal(await a.inputValue("#ch01 textarea"),note);
+    assert.equal(await a.getAttribute("#start","href"),"#ch19");
+    assert.equal(await a.inputValue("#ch06 textarea"),"匹配问题");
+    assert.equal(await a.inputValue("#ch05 textarea"),"");
+    assert.equal(await a.inputValue("#ch14 textarea"),"");
+    assert.equal(await a.inputValue("#ch15 textarea"),"记录 c13");
+    assert.equal(await a.inputValue("#ch22 textarea"),"记录 c20");
+    assert.equal(await a.locator("#ch22 [aria-pressed=true]").count(),0);
+    assert.equal(await a.locator("#ch15 [aria-pressed=true]").count(),1);
+    assert.equal(await a.inputValue("#cC textarea"),"记录 cC");
+    await a.goto(url+"#c05-s3");
+    await a.waitForSelector("#ch06-s3:visible");
+    await a.goto(url+"#c14");
+    await a.waitForSelector("#ch16:visible");
+    await a.goto(url+"#record");
+    a.once("dialog",d=>d.accept());
+    await a.setInputFiles("#upload",{name:"old.json",mimeType:"application/json",
+      buffer:Buffer.from(JSON.stringify(old))});
+    await a.getByText("已迁移旧版 23",{exact:false}).waitFor();
     await a.reload();
-    assert.equal(await a.inputValue("#c02 textarea"),"两台机器");
-    assert.equal(await a.inputValue("#c03 textarea"),"双重检查");
-    assert.equal(await a.inputValue("#c01 textarea"),note);
+    assert.equal(await a.inputValue("#ch06 textarea"),"记录 c05");
+    assert.equal(await a.getAttribute("#start","href"),"#ch15");
+    await Promise.all([a.goto(url+"#ch02"),b.goto(url+"#ch03")]);
+    await Promise.all([a.fill("#ch02 textarea","两台机器"),b.fill("#ch03 textarea","双重检查")]);
+    await a.reload();
+    assert.equal(await a.inputValue("#ch02 textarea"),"两台机器");
+    assert.equal(await a.inputValue("#ch03 textarea"),"双重检查");
+    assert.equal(await a.inputValue("#ch01 textarea"),note);
+    console.log("旧版章节及小节链接、分章记录与备份迁移通过");
   } finally {await legacy.close();}
   // 存储空间不足时也应能在当前标签页打开已有备份。
   const restricted=await context.browser().newContext();
@@ -179,7 +210,7 @@ async function records(page,context) {
     tab.once("dialog",d=>d.accept());
     await tab.setInputFiles("#upload",backup);
     await tab.getByText("已临时恢复备份",{exact:false}).waitFor();
-    assert.equal(await tab.inputValue("#c01 textarea"),note);
+    assert.equal(await tab.inputValue("#ch01 textarea"),note);
     assert.ok(await tab.locator("#warning").isVisible());
   } finally {await restricted.close();}
   console.log("跨标签页笔记、用时、导入拒绝、备份恢复、配色与进度通过");
@@ -199,14 +230,14 @@ async function restartChrome(options) {
         await tab.goto(url);
         if (first) {
           await tab.tap("#menu");
-          await tab.tap('aside a[href="#c17"]');
-          await tab.waitForSelector("#c17:visible");
-          await tab.tap("#c17 .sub a");
-          await tab.waitForURL(/#c17-s\d+$/);
-          await tab.fill("#c17 textarea","动态规划\n核对边界条件");
-          await tab.fill("#c17 input[type=number]","72");
-          await tab.tap("#c17 input[type=checkbox]");
-          await tab.tap("#c17 .picks button");
+          await tab.tap('aside a[href="#ch19"]');
+          await tab.waitForSelector("#ch19:visible");
+          await tab.tap("#ch19 .sub a");
+          await tab.waitForURL(/#ch19-s\d+$/);
+          await tab.fill("#ch19 textarea","动态规划\n核对边界条件");
+          await tab.fill("#ch19 input[type=number]","72");
+          await tab.tap("#ch19 input[type=checkbox]");
+          await tab.tap("#ch19 .picks button");
           await tab.tap("#theme");
           await tab.goto(url+"#cC");
           await tab.fill("#cC textarea","比较两套方案");
@@ -216,12 +247,12 @@ async function restartChrome(options) {
           await tab.tap("#start");
           await tab.waitForSelector("#cC:visible");
           assert.equal(await tab.inputValue("#cC textarea"),"比较两套方案");
-          assert.equal(await tab.inputValue("#c17 textarea"),"动态规划\n核对边界条件");
-          assert.equal(await tab.inputValue("#c17 input[type=number]"),"72");
-          assert.equal(await tab.isChecked("#c17 input[type=checkbox]"),true);
-          assert.equal(await tab.locator("#c17 .picks [aria-pressed=true]").count(),1);
+          assert.equal(await tab.inputValue("#ch19 textarea"),"动态规划\n核对边界条件");
+          assert.equal(await tab.inputValue("#ch19 input[type=number]"),"72");
+          assert.equal(await tab.isChecked("#ch19 input[type=checkbox]"),true);
+          assert.equal(await tab.locator("#ch19 .picks [aria-pressed=true]").count(),1);
           assert.equal(await tab.locator("html[data-night]").count(),1);
-          assert.equal(await tab.textContent("#status"),"1 / 23");
+          assert.equal(await tab.textContent("#status"),"1 / 25");
         }
       } finally {await ctx.close();}
     }
@@ -234,19 +265,19 @@ async function responsive(page) {
   await page.click("#menu");
   await page.fill("#search","全幺模性与整数间隙");
   assert.equal(await page.locator("#side section a:visible").count(),1);
-  await page.click('aside a[href="#c08"]');
-  await page.waitForSelector("#c08:visible");
+  await page.click('aside a[href="#ch09"]');
+  await page.waitForSelector("#ch09:visible");
   assert.equal(await page.inputValue("#search"),"");
-  await page.locator("#c08 .sub a").last().click();
+  await page.locator("#ch09 .sub a").last().click();
   await page.click("#menu");
   await page.goBack();
   await page.waitForSelector("#side",{state:"hidden"});
   assert.equal(await page.getAttribute("#menu","aria-expanded"),"false");
   await page.goForward();
   await page.reload();
-  assert.ok(await page.locator("#c08").isVisible());
+  assert.ok(await page.locator("#ch09").isVisible());
   await page.goto(url+"#c%30%31");
-  await page.waitForSelector("#c01:visible");
+  await page.waitForSelector("#ch01:visible");
   await page.evaluate(()=>{
     document.querySelectorAll("details").forEach(d=>d.open=true);
     document.querySelectorAll(".page").forEach(p=>p.hidden=false);
@@ -285,6 +316,11 @@ async function responsive(page) {
     page.setDefaultTimeout(6000);
     await page.goto(url);
     await page.waitForSelector(".ready #home:visible");
+    assert.equal(await page.locator(".lesson").count(),25);
+    assert.equal(await page.locator(".lesson h3").count()>=132,true);
+    assert.equal(await page.locator(".lesson[id^=ch] h3").count(),132);
+    assert.equal(await page.locator(".lesson").evaluateAll(nodes=>nodes.reduce((a,e)=>a+Number(e.dataset.hours),0)),68);
+    assert.ok((await page.textContent("#stats")).includes("78.0 小时"));
     await navigation(page);
     await downloads(page);
     await exercises(page);

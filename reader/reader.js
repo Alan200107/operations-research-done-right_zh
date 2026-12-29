@@ -14,19 +14,26 @@
   // 浏览器自测只在专用 iframe 中创建记录，不读写读者的学习进度。
   const checking = window !== window.top && location.search === "?reader-check";
   document.documentElement.toggleAttribute("data-reader-check",checking);
-  const key = checking ? "operations-research-zh-check-v1" : "operations-research-zh-v1";
+  const key = checking ? "operations-research-zh-check-v2" : "operations-research-zh-v2";
+  const previous = "operations-research-zh-v1";
+  const oldIds = Array.from({length:20}, (_,i)=>"c"+String(i+1).padStart(2,"0")).concat("cA","cB","cC");
+  function newId(id) {
+    if (!/^c\d\d$/.test(id)) return id;
+    const n=Number(id.slice(1));
+    return "ch"+String(n+Number(n>=5)+Number(n>=13)).padStart(2,"0");
+  }
   const fields = ["last","night",...lessons.map(p=>p.id)];
   const storageKey = id => key+":"+id;
-  const fresh = () => ({
-    version:1, night:false, last:"",
-    units: Object.fromEntries(lessons.map(p => [p.id, {
+  const fresh = (version=2) => ({
+    version, night:false, last:"",
+    units: Object.fromEntries((version===1 ? oldIds : fields.slice(2)).map(id => [id, {
       note:"", minutes:null, done:false, answers:["","",""]
     }]))
   });
 
-  function validate(data) {
-    const ids = lessons.map(p => p.id);
-    if (data?.version !== 1 || typeof data.night !== "boolean" ||
+  function validate(data,version=2) {
+    const ids = version===1 ? oldIds : fields.slice(2);
+    if (data?.version !== version || typeof data.night !== "boolean" ||
         !(data.last === "" || ids.includes(data.last)) ||
         !data.units || Array.isArray(data.units) || Object.keys(data.units).length !== ids.length) {
       throw Error("未知的备份格式");
@@ -39,6 +46,30 @@
           !r.answers.every(v => ["", "对", "错"].includes(v))) throw Error("单元数据不完整");
     }
     return data;
+  }
+  function migrate(data) {
+    validate(data,1);
+    const next=fresh();
+    next.night=data.night;
+    next.last=newId(data.last);
+    for (const id of oldIds) {
+      const row={...data.units[id]};
+      if (["c15","c19","c20"].includes(id)) row.answers=["","",""];
+      next.units[newId(id)]=row;
+    }
+    return next;
+  }
+  function unpack(values,names,version) {
+    const base=values[0]===null ? fresh(version) : JSON.parse(values[0]);
+    const revision=base.generation || "";
+    delete base.generation;
+    names.forEach((id,i)=>{
+      const part=JSON.parse(values[i+1]);
+      if(part?.generation!==revision) return;
+      if(id==="last" || id==="night") base[id]=part.value;
+      else base.units[id]=part.value;
+    });
+    return [validate(base,version),revision];
   }
 
   let state = fresh(), snapshot = [], memoryOnly = false, generation = "";
@@ -53,17 +84,17 @@
       // 原有整本存档保留为基线。导入新备份后只接受同一批次的修改。
       const current = [localStorage.getItem(key), ...fields.map(id=>localStorage.getItem(storageKey(id)))];
       if (current.every((value,i)=>value===snapshot[i])) return false;
-      const base = current[0] === null ? fresh() : JSON.parse(current[0]);
-      const revision = base.generation || "";
-      delete base.generation;
-      fields.forEach((id,i) => {
-        const part = JSON.parse(current[i+1]);
-        if (part?.generation !== revision) return;
-        if (id==="last" || id==="night") base[id] = part.value;
-        else base.units[id] = part.value;
-      });
-      state = validate(base);
-      generation = revision;
+      // 首次打开才合并旧版基线与逐章修改。保留原始数据，自测页完全跳过个人存档。
+      if (!checking && !snapshot.length && current.every(v=>v===null)) {
+        const names=["last","night",...oldIds];
+        const saved=[localStorage.getItem(previous), ...names.map(id=>localStorage.getItem(previous+":"+id))];
+        if (saved.some(v=>v!==null)) {
+          state=migrate(unpack(saved,names,1)[0]);
+          current[0]=JSON.stringify(state);
+          localStorage.setItem(key,current[0]);
+        }
+      }
+      [state,generation] = unpack(current,fields,2);
       snapshot = current;
       return true;
     } catch {
@@ -119,12 +150,12 @@
       correct += all(".pass",p).length;
     }
     $("progress").value = count;
-    $("#status").textContent = count + " / 23";
-    $("#stats").textContent = "已完成 " + count + " / 23 个单元，判断题答对 " + correct + " / " +
+    $("#status").textContent = count + " / " + lessons.length;
+    $("#stats").textContent = "已完成 " + count + " / " + lessons.length + " 个单元，判断题答对 " + correct + " / " +
       attempted + " 道已答题。已填用时共 " + total + " 分钟。按已完成单元的记录和其他单元的预算估算，全书约需 " +
       (10 + estimated/60).toFixed(1) + " 小时。";
-    $("#start").href = "#" + (state.last || "c01");
-    $("#start").textContent = state.last ? "继续阅读 " + state.last.slice(1) + " →" : "开始阅读 →";
+    $("#start").href = "#" + (state.last || "ch01");
+    $("#start").textContent = state.last ? "继续阅读 " + state.last.replace(/^ch?/,"") + " →" : "开始阅读 →";
   }
   function notebook() {
     const entries = $("#entries");
@@ -132,7 +163,7 @@
     for (const p of lessons) {
       const r = state.units[p.id];
       const row = el("div");
-      const link = el("a", (r.done ? "✓　" : "") + p.id.slice(1) + "　" + p.dataset.name);
+      const link = el("a", (r.done ? "✓　" : "") + p.id.replace(/^ch?/,"") + "　" + p.dataset.name);
       link.href = "#" + p.id;
       row.append(link, el("small",r.minutes == null ? "　未计时" : "　"+r.minutes+" 分钟"));
       if (r.note) row.append(el("p",r.note));
@@ -208,7 +239,8 @@
     if (!file) return;
     e.target.value = "";
     try {
-      const next = validate(JSON.parse(await file.text()));
+      const backup = JSON.parse(await file.text());
+      const next = backup?.version===1 ? migrate(backup) : validate(backup);
       if (!confirm("用这份备份替换浏览器里的学习记录？")) return;
       delete next.generation;
       const revision = Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
@@ -225,7 +257,8 @@
       all(".invalid").forEach(box => {box.hidden=true;});
       updateView();
       $("#notice").textContent = memoryOnly ?
-        "已临时恢复备份。浏览器未能保存，刷新或关闭前请导出记录。" : "已导入 23 个单元的记录。";
+        "已临时恢复备份。浏览器未能保存，刷新或关闭前请导出记录。" :
+        (backup.version===1 ? "已迁移旧版 23 个单元的记录。" : "已导入 "+lessons.length+" 个单元的记录。");
     } catch { $("#notice").textContent = "导入失败，已有记录未替换。请检查备份格式和浏览器的本地存储权限。"; }
   };
   for (const pre of all("pre.python,pre.sh")) {
@@ -246,20 +279,27 @@
     $("#swap").textContent = switched ? "交叉指派 · 4 元　交换 ↻" : "顺序指派 · 101 元　交换 ↻";
   };
   const sliders = {
-    c04: ["自有工时上限",0,16,10,k => "成本 " + (60-3*Math.min(12,k)) + " 元　·　再增一小时可节省 " + (k<12?3:0) + " 元"],
-    c08: ["治具套数",0,2,1,k => "松弛成本 " + (8-3*k) + "　·　整数成本 " + (k<2?8:2) + "　·　差 " + (k===1?3:0)],
-    c16: ["每天备货量",0,9,2,k => {
+    ch04: ["自有工时上限",0,16,10,k => "成本 " + (60-3*Math.min(12,k)) + " 元　·　再增一小时可节省 " + (k<12?3:0) + " 元"],
+    ch05: ["最低期望收益（百分点）",2,6,4,r=>{
+      const b=Math.max(0.2,(r-2)/4);
+      return "A 权重 "+(1-b).toFixed(2)+"　·　B 权重 "+b.toFixed(2)+"　·　标准差 "+
+        Math.hypot(1-b,2*b).toFixed(3)+"　·　收益乘子 "+((5*b-1)/4).toFixed(4);
+    },0.1],
+    ch14: ["统一联动系数 M",8,100,100,m=>
+      "手写松弛下界 "+(16+200/m).toFixed(2)+" 元　·　整数成本 48 元　·　保留三条线的物理上限"],
+    ch09: ["治具套数",0,2,1,k => "松弛成本 " + (8-3*k) + "　·　整数成本 " + (k<2?8:2) + "　·　差 " + (k===1?3:0)],
+    ch18: ["每天备货量",0,9,2,k => {
       const positive = x => Math.max(0,x);
       const loss = d => positive(k-d)+9*positive(d-k);
       return "平均绝对误差 " + (4*Math.abs(2-k)+Math.abs(7-k))/5 + "　·　平均损失 " + (4*loss(2)+loss(7))/5;
     }],
-    c17: ["明天到达概率（%）",0,100,60,k => "只剩一张，接单收入 60，等待的期望收入 " + k + "。"+(k<60?"今天接单。":k>60?"留到明天。":"两者无差异。")],
-    c18: ["预订量",0,12,4,k => "期望成本 " + (2*k + 4*Math.max(4-k,0) + Math.max(10-k,0)) + "　·　最坏成本 " + (2*k + 5*Math.max(10-k,0))]
+    ch19: ["明天到达概率（%）",0,100,60,k => "只剩一张，接单收入 60，等待的期望收入 " + k + "。"+(k<60?"今天接单。":k>60?"留到明天。":"两者无差异。")],
+    ch20: ["预订量",0,12,4,k => "期望成本 " + (2*k + 4*Math.max(4-k,0) + Math.max(10-k,0)) + "　·　最坏成本 " + (2*k + 5*Math.max(10-k,0))]
   };
   for (const box of all(".lab")) {
-    const [title,min,max,value,formula] = sliders[box.closest("article").id];
+    const [title,min,max,value,formula,step=1] = sliders[box.closest("article").id];
     const label = el("label"), range = el("input"), result = el("output");
-    range.type="range"; range.min=min; range.max=max; range.value=value;
+    range.type="range"; range.min=min; range.step=step; range.max=max; range.value=value;
     range.id=box.closest("article").id+"-range"; label.htmlFor=range.id;
     range.oninput = () => {label.textContent=title+"　"+range.value; result.textContent=formula(+range.value);};
     box.append(label,range,result); box.hidden=false; range.oninput();
@@ -314,6 +354,13 @@
     menu(false);
     let id=location.hash.slice(1);
     try { id=decodeURIComponent(id); } catch { id=""; }
+    const old=id.match(/^(c\d\d)(-s\d+)?$/);
+    if (old && oldIds.includes(old[1])) {
+      id=newId(old[1])+(old[2] || "");
+      if (!document.getElementById(id)) id=newId(old[1]);
+      history.replaceState(null,"","#"+id);
+    }
+    if (/^c[ABC]-s\d+$/.test(id) && !document.getElementById(id)) id=id.slice(0,2);
     const target=id ? document.getElementById(id) : null;
     const page=target?.closest(".page") || $("#home");
     pages.forEach(p=>p.hidden=p!==page);

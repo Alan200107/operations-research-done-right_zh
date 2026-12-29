@@ -11,7 +11,7 @@
 <header><div class="bar">
   <button id="menu" class="js" aria-controls="side" aria-expanded="false">目录</button>
   <a class="brand" href="#home"><b>OR</b><span>运筹优化</span></a>
-  <div class="status js"><progress max="23" value="0" aria-label="完成单元"></progress><a href="#record" id="status">0 / 23</a></div>
+  <div class="status js"><progress max="25" value="0" aria-label="完成单元"></progress><a href="#record" id="status">0 / 25</a></div>
   <button class="js" id="theme" aria-label="切换配色">夜间</button>
   <a class="github" href="https://github.com/Alan200107/operations-research-done-right_zh" target="_blank" rel="noopener">GitHub ↗</a>
 </div></header>
@@ -31,7 +31,7 @@
     <div class="eyebrow">OPERATIONS RESEARCH　 /　中文教材</div>
     <h1>运筹优化的数学原理<br>与求职实战</h1>
     <p>两张工单分给两台机器。先挑最便宜的位置要花 101 元，交换一下只花 4 元。你能证明没有更便宜的排法吗？</p>
-    <div class="actions"><a class="primary" id="start" href="#c01">开始阅读 →</a><a href="#setup">配置环境</a></div>
+    <div class="actions"><a class="primary" id="start" href="#ch01">开始阅读 →</a><a href="#setup">配置环境</a></div>
     <div class="diagram">
       <svg viewBox="0 0 235 160" role="img" aria-label="两张工单到两台机台的指派图">
         <g stroke="currentColor" stroke-width="2" fill="none">
@@ -49,7 +49,7 @@
       <button class="js" id="swap" aria-live="polite">顺序指派 · 101 元　交换 ↻</button>
     </div>
   </div>
-  <div class="numbers"><b>20 章</b><b>120 个知识点</b><b>3 个项目</b><b>预计 78 小时</b></div>
+  <div class="numbers"><b>22 章</b><b>132 个知识点</b><b>2 项实战 · 1 个案例</b><b>预计 78 小时</b></div>
   <details class="guide"><summary>如何读完这本书</summary>@@INTRO@@</details>
   @@CARDS@@
   <footer><a href="#resources">代码与资料</a><a href="#setup">准备环境 →</a></footer>
@@ -63,7 +63,7 @@
     <a class="primary" download="or-examples.zip" href="@@ZIP@@">下载示例包与依赖清单 ↓</a>
     <a id="single" href="./index.html" download="operations-research_zh.html">下载单文件阅读版 ↓</a>
   </div>
-  <footer><a href="#home">← 全书目录</a><a href="#c01">第 01 章 →</a></footer>
+  <footer><a href="#home">← 全书目录</a><a href="#ch01">第 01 章 →</a></footer>
 </section>
 <section id="resources" class="page">
   <div class="eyebrow">REFERENCE　 /　实验与资料</div>
@@ -74,7 +74,8 @@
   <div class="eyebrow">NOTEBOOK　 /　学习记录</div>
   <h1>学习记录</h1>
   <p id="stats"></p>
-  <p>每章末尾可填写笔记、用时并标记完成。这里的用时只统计 20 章与 3 个项目，环境和排错另留 10 小时。记录保存在当前浏览器，移动文件或清理浏览器数据前请导出备份。</p>
+  <p>每个单元末尾可填写笔记、用时并标记完成。这里统计 22 章、两项实战与一个案例。环境和排错另留 10 小时。记录保存在当前浏览器，移动文件或清理浏览器数据前请导出备份。</p>
+  <p>支持导入旧版备份。旧版笔记、完成状态与用时按主题对应到新章号。第 17、21、22 章的判断题已改写，请重新作答。</p>
   <div class="actions"><button id="save" class="primary">导出记录</button><button id="load">导入备份</button><input id="upload" type="file" accept=".json" hidden></div>
   <p id="notice" role="status"></p>
   <div id="entries"></div>

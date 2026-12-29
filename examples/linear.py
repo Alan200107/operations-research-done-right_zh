@@ -1,4 +1,4 @@
-"""第 02、04、09、10 章。先算出下界，再运行 python examples/linear.py。"""
+"""第 02、04、10、11 章。先算出下界，再运行 python examples/linear.py。"""
 from math import inf, isclose, isfinite
 from scipy.optimize import Bounds, LinearConstraint, linprog, milp
 

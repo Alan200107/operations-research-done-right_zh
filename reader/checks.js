@@ -4,7 +4,7 @@
 async function checkLinks(document, sections) {
   const window = document.defaultView;
   const location = window.location;
-  const ids = Array.from({length:20}, (_,i) => "c"+String(i+1).padStart(2,"0")).concat("cA","cB","cC");
+  const ids = Array.from({length:22}, (_,i) => "ch"+String(i+1).padStart(2,"0")).concat("cA","cB","cC");
   const errors = [], targets = new Set();
   let count = 0;
   const check = (ok, msg) => { if (!ok) errors.push(msg); };

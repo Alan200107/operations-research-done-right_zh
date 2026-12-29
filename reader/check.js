@@ -3,11 +3,11 @@
   const button = document.querySelector("#run"), status = document.querySelector("#status");
   const progress = document.querySelector("progress"), report = document.querySelector("#report");
   const stage = document.querySelector("#stage");
-  const testKey = "operations-research-zh-check-v1";
+  const testKey = "operations-research-zh-check-v2";
   const note = "容量 12 小时 <b>临界点</b>";
   const groups = [["home", "setup", "resources", "record"]];
-  for (let i = 1; i <= 20; i += 5) {
-    groups.push(Array.from({length:5}, (_, j) => "c" + String(i + j).padStart(2, "0")));
+  for (let i = 1; i <= 22; i += 5) {
+    groups.push(Array.from({length:Math.min(5,23-i)}, (_, j) => "ch" + String(i + j).padStart(2, "0")));
   }
   groups.push(["cA", "cB", "cC"]);
   const widths = [320, 390, 1360];
@@ -72,7 +72,7 @@
         }
       });
     }
-    require(options === 120, "判断题选项数量异常 " + options);
+    require(options === 132, "判断题选项数量异常 " + options);
     const answers = doc.querySelectorAll("details");
     for (const d of answers) {
       d.open = false;
@@ -80,19 +80,19 @@
       require(d.open && d.children.length > 1, "折叠区无法展开");
     }
     for (const [id, value, expected] of [
-      ["c04", 12, "成本 24 元"], ["c08", 2, "整数成本 2"], ["c16", 7, "平均损失 4"],
-      ["c17", 70, "留到明天"], ["c18", 8, "期望成本 18"]
+      ["ch05", 4, "收益乘子 0.3750"], ["ch14", 8, "下界 41.00"], ["ch04", 12, "成本 24 元"], ["ch09", 2, "整数成本 2"], ["ch18", 7, "平均损失 4"],
+      ["ch19", 70, "留到明天"], ["ch20", 8, "期望成本 18"]
     ]) {
       input(doc.getElementById(id + "-range"), value);
       require(doc.querySelector("#" + id + " .lab output").textContent.includes(expected), id + " 算例计算有误");
     }
-    line("判断题 " + options + " 个选项及撤销、" + answers.length + " 个折叠区、5 个滑块通过");
+    line("判断题 " + options + " 个选项及撤销、" + answers.length + " 个折叠区、7 个滑块通过");
   }
 
   async function records() {
     clearTest();
     const doc = await openReader(390);
-    const target = doc.querySelector("#c01 .sub a").hash;
+    const target = doc.querySelector("#ch01 .sub a").hash;
     const win = doc.defaultView;
     await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(Error("章节深链超时")), 4000);
@@ -100,20 +100,20 @@
       win.location.hash = target;
     });
     require(doc.querySelector(target).getClientRects().length, "章节深链未显示");
-    input(doc.querySelector("#c01 textarea"), note);
-    input(doc.querySelector("#c01 input[type=number]"), 91);
-    doc.querySelector("#c01 input[type=checkbox]").click();
-    doc.querySelector("#c01 .picks button:nth-child(2)").click();
+    input(doc.querySelector("#ch01 textarea"), note);
+    input(doc.querySelector("#ch01 input[type=number]"), 91);
+    doc.querySelector("#ch01 input[type=checkbox]").click();
+    doc.querySelector("#ch01 .picks button:nth-child(2)").click();
     require(doc.getElementById("warning").hidden, "浏览器不允许持久保存测试记录");
 
     const next = await openReader();
-    require(next.querySelector("#c01 textarea").value === note, "笔记没有恢复");
-    require(next.querySelector("#c01 input[type=number]").value === "91", "用时没有恢复");
-    require(next.querySelector("#c01 input[type=checkbox]").checked &&
+    require(next.querySelector("#ch01 textarea").value === note, "笔记没有恢复");
+    require(next.querySelector("#ch01 input[type=number]").value === "91", "用时没有恢复");
+    require(next.querySelector("#ch01 input[type=checkbox]").checked &&
       next.querySelector("progress").value === 1, "完成进度没有恢复");
-    require(next.querySelector("#c01 .picks button:nth-child(2)").getAttribute("aria-pressed") === "true" &&
-      next.querySelector("#c01 .picks output").textContent === "正确", "判断题答案没有恢复");
-    require(next.querySelector("#start").hash === "#c01", "继续阅读位置有误");
+    require(next.querySelector("#ch01 .picks button:nth-child(2)").getAttribute("aria-pressed") === "true" &&
+      next.querySelector("#ch01 .picks output").textContent === "正确", "判断题答案没有恢复");
+    require(next.querySelector("#start").hash === "#ch01", "继续阅读位置有误");
     line("章节深链、笔记、用时、完成进度、判断题与继续阅读通过");
   }
 
