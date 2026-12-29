@@ -1,0 +1,9 @@
+job,operation,machine,duration,fixture,release,due,weight
+A,1,M1,2,0,0,6,3
+A,2,M2,2,1,0,6,3
+B,1,M2,2,0,0,5,1
+B,2,M3,3,1,0,5,1
+C,1,M3,2,0,0,6,1
+C,2,M1,2,0,0,6,1
+D,1,M1,1,0,2,5,5
+D,2,M2,1,1,2,5,5

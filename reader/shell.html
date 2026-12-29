@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>@@TITLE@@</title>
+<style>@@CSS@@</style>
+</head>
+<body>
+<header><div class="bar">
+  <button id="menu" class="js" aria-controls="side" aria-expanded="false">目录</button>
+  <a class="brand" href="#home"><b>OR</b><span>运筹优化</span></a>
+  <div class="status js"><progress max="23" value="0" aria-label="完成单元"></progress><a href="#record" id="status">0 / 23</a></div>
+  <button class="js" id="theme" aria-label="切换配色">夜间</button>
+  <a class="github" href="https://github.com/Alan200107/operations-research-done-right_zh" target="_blank" rel="noopener">GitHub ↗</a>
+</div></header>
+<div class="layout">
+<aside id="side">
+  <label class="js" for="search">搜索全书</label>
+  <input class="js" id="search" type="search" placeholder="搜索章节、概念或例题">
+  <p id="hits" role="status" hidden></p>
+  <nav aria-label="全书目录">
+    <div class="links"><a href="#home">全书目录</a><a href="#setup">准备环境</a><a href="#record" class="js">学习记录</a><a href="#resources">代码与资料</a></div>
+    @@SIDE@@
+  </nav>
+</aside>
+<main>
+<section id="home" class="page">
+  <div class="hero">
+    <div class="eyebrow">OPERATIONS RESEARCH　 /　中文教材</div>
+    <h1>运筹优化的数学原理<br>与求职实战</h1>
+    <p>两张工单分给两台机器。先挑最便宜的位置要花 101 元，交换一下只花 4 元。你能证明没有更便宜的排法吗？</p>
+    <div class="actions"><a class="primary" id="start" href="#c01">开始阅读 →</a><a href="#setup">配置环境</a></div>
+    <div class="diagram">
+      <svg viewBox="0 0 235 160" role="img" aria-label="两张工单到两台机台的指派图">
+        <g stroke="currentColor" stroke-width="2" fill="none">
+          <path class="direct" d="M37 32H196 M37 128H196"/>
+          <path class="cross" d="M37 32L196 128 M37 128L196 32"/>
+        </g>
+        <g text-anchor="middle" fill="currentColor">
+          <text x="116" y="23">1</text><text x="116" y="148">100</text>
+          <text x="79" y="49">2</text><text x="79" y="119">2</text>
+          <circle cx="30" cy="32" r="23"/><circle cx="30" cy="128" r="23"/>
+          <rect x="181" y="9" width="46" height="46" rx="8"/><rect x="181" y="105" width="46" height="46" rx="8"/>
+          <g class="reverse" dy="5"><text x="30" y="37">甲</text><text x="30" y="133">乙</text><text x="204" y="37">A</text><text x="204" y="133">B</text></g>
+        </g>
+      </svg>
+      <button class="js" id="swap" aria-live="polite">顺序指派 · 101 元　交换 ↻</button>
+    </div>
+  </div>
+  <div class="numbers"><b>20 章</b><b>120 个知识点</b><b>3 个项目</b><b>预计 78 小时</b></div>
+  <details class="guide"><summary>如何读完这本书</summary>@@INTRO@@</details>
+  @@CARDS@@
+  <footer><a href="#resources">代码与资料</a><a href="#setup">准备环境 →</a></footer>
+</section>
+<section id="setup" class="page">
+  <div class="eyebrow">START HERE　 /　环境与数据</div>
+  @@SETUP@@
+  <a class="primary" download="or-examples.zip" href="@@ZIP@@">下载示例包与依赖清单 ↓</a>
+  <footer><a href="#home">← 全书目录</a><a href="#c01">第 01 章 →</a></footer>
+</section>
+<section id="resources" class="page">
+  <div class="eyebrow">REFERENCE　 /　实验与资料</div>
+  @@REFS@@
+  <footer><a href="#home">← 全书目录</a><a href="#setup">获取示例包 →</a></footer>
+</section>
+<section id="record" class="page js">
+  <div class="eyebrow">NOTEBOOK　 /　学习记录</div>
+  <h1>学习记录</h1>
+  <p id="stats"></p>
+  <p>每章末尾可填写笔记、用时并标记完成。这里的用时只统计 20 章与 3 个项目，环境和排错另留 10 小时。记录保存在当前浏览器，移动文件或清理浏览器数据前请导出备份。</p>
+  <div class="actions"><button id="save" class="primary">导出记录</button><button id="load">导入备份</button><input id="upload" type="file" accept=".json" hidden></div>
+  <p id="notice" role="status"></p>
+  <div id="entries"></div>
+</section>
+@@PAGES@@
+</main>
+</div>
+<div id="warning" role="alert" hidden>浏览器无法持久保存记录。离开前请前往「学习记录」导出备份。</div>
+<script>@@JS@@</script>
+</body>
+</html>
