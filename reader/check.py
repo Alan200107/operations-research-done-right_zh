@@ -184,6 +184,11 @@ def regressions(directory):
     reject(ValueError, portfolio.check, 4, (0.8, 0.2), 0.4)
     reject(ValueError, formulations.verify, [8, 4, 0], [1e-7, 1, 0], 30)
     require(formulations.verify([8, 4, 0], [1, 1, 0], 48) == 48, "错误拒绝最优方案")
+    require(formulations.verify([8, 4, 0], [1, 1, 0], 48, 0) == 48, "零容差应能通过精确解")
+    reject(ValueError, formulations.verify, [0]*3, [0]*3, 0, float("inf"))
+    reject(ValueError, formulations.verify, [8, 4, 0], [2, 1, 0], 66, 1)
+    for tol in (-1, float("nan"), 0.5, False):
+        reject(ValueError, formulations.verify, [8, 4, 0], [1, 1, 0], 48, tol)
     require(fixture.violations([[1, 0, 0], [0, 1]], 2), "漏查不等长矩阵")
     reject(ValueError, fixture.lp_optimum, -1)
     directory = Path(directory)
@@ -239,10 +244,21 @@ def main():
     for name, line, code in blocks:
         require(code.strip(), f"{name}:{line} 空代码块")
         results.setdefault(name, []).append(run(f"{name}:{line}", "-", code=code))
+        if name == "chapters/03.md" and "def verify(" in code:
+            # 直接运行正文检查器。外包比 2 少一个浮点间距时不可行，多一个时严格次优。
+            probes = """
+from math import nextafter
+print(verify((10, nextafter(2., 0.)), (5, 3)))
+print(verify((10, nextafter(2., 3.)), (5, 3)) == "已证最优")
+print(verify((9, 3), (6.5, 4.5)))
+"""
+            require(run("精确证书", "-O", "-", code=code+probes).endswith(
+                "工时不可行 False 价格不可行"), "舍入或漏列导致假证书")
     for name in [*CHAPTERS, *PROJECTS]:
         if name != "chapters/09.md":
             require(name in results, f"{name} 缺少 Python 实验")
-    for name, value in [("chapters/05.md", "4.0 4.00 1.118 0.3750"),
+    for name, value in [("chapters/03.md", "已证最优 工时不可行 价格不可行 (24, 30)"),
+                        ("chapters/05.md", "4.0 4.00 1.118 0.3750"),
                         ("chapters/05.md", "方向检验通过 8 例"),
                         ("chapters/12.md", "4 2 1.5 2.0"),
                         ("chapters/14.md", "cover 47.5714 48.0"),

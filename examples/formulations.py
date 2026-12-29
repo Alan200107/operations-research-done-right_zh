@@ -1,6 +1,7 @@
 """第 14 章。默认运行 SciPy，--gurobi 运行四种模型并导出 LP、MPS 和 IIS。"""
 from argparse import ArgumentParser
 from math import isclose, isfinite
+from numbers import Real
 from pathlib import Path
 from time import perf_counter
 
@@ -16,6 +17,9 @@ CASES = ("loose", "tight", "cover", "indicator")
 
 def verify(x, z, objective, tol=1e-6):
     """按工单和设备容量复算，不依赖建模时的 M、割或求解器可行性标记。"""
+    # 两个开关值的容差区间不能相交，否则 0.5 会同时接近 0 和 1。
+    if not isinstance(tol, Real) or isinstance(tol, bool) or not 0 <= tol < 0.5:
+        raise ValueError("容差须为 [0, 0.5) 内的有限实数")
     if len(x) != 3 or len(z) != 3 or not all(map(isfinite, [*x, *z, objective])):
         raise ValueError("返回值缺项或非有限")
     if any(min(abs(t), abs(t-1)) > tol for t in z):
