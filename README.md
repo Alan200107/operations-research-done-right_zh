@@ -1,6 +1,6 @@
 # 运筹优化的数学原理与求职实战
 
-[从第 01 章开始](chapters/01.md) · [下载全书与代码](https://github.com/Alan200107/operations-research-done-right_zh/archive/refs/heads/main.zip) · [单文件阅读版](https://raw.githubusercontent.com/Alan200107/operations-research-done-right_zh/main/index.html) · [车间项目](projects/A.md) · [航空货运](projects/B.md) · [推理调度](projects/C.md)
+**[在线阅读](https://alan200107.github.io/operations-research-done-right_zh/)** · [从第 01 章开始](https://alan200107.github.io/operations-research-done-right_zh/#c01) · [下载全书与代码](https://github.com/Alan200107/operations-research-done-right_zh/archive/refs/heads/main.zip) · [单文件阅读版](https://raw.githubusercontent.com/Alan200107/operations-research-done-right_zh/main/index.html) · [车间项目](projects/A.md) · [航空货运](projects/B.md) · [推理调度](projects/C.md)
 
 两张工单争一台机器，按顺序挑便宜的机台要花 101 元，换个顺序只花 4 元。怎样证明 4 元已经是最低成本？如果两张工单还要抢同一套治具，原来的证明哪里会失效？
 
@@ -12,7 +12,7 @@
 
 **全书预计 78 小时。** 环境和数据 2 小时，20 章正文与练习 52 小时，3 个完整项目 16 小时，排错与复核预留 8 小时。章内用时包含读例解、运行代码、做题和核对答案。项目用时包含修改示例、分析结果和整理报告。资料索引只用于查证，两个阅读版本收录同一套内容。
 
-在 GitHub 点章名即可读正文。离线阅读请解压全书，在现代浏览器中打开 `index.html`。也可以将单文件阅读版另存为 HTML。公式、目录、题目、示例文件都已内嵌，答题和笔记留在当前浏览器。更换设备或移动文件前可导出学习记录。
+在线版可直接使用交互算例、答题和笔记功能。下方目录中的章名链接到 GitHub 正文。离线阅读请解压全书，在现代浏览器中打开 `index.html`。也可以将单文件阅读版另存为 HTML。公式、目录、题目、示例文件都已内嵌，答题和笔记留在当前浏览器。更换设备或移动文件前可导出学习记录。
 
 ## 准备环境　·　2 小时
 
