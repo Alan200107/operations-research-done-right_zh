@@ -236,11 +236,12 @@ def main():
         require(code.strip(), f"{name}:{line} 空代码块")
         results.setdefault(name, []).append(run(f"{name}:{line}", "-", code=code))
     for name in [*CHAPTERS, *PROJECTS]:
-        if name not in ("chapters/09.md", "projects/A.md"):
+        if name != "chapters/09.md":
             require(name in results, f"{name} 缺少 Python 实验")
     for name, value in [("chapters/05.md", "4.0 4.00 1.118 0.3750"),
                         ("chapters/12.md", "4 2 1.5 2.0"),
                         ("chapters/14.md", "cover 47.5714 48.0"),
+                        ("projects/A.md", "9007199254740995 9007199254740996"),
                         ("projects/B.md", "0.5 50 100 接 拒 10"),
                         ("projects/C.md", "0 6 None 166.6667 166.6667 1000 6 None 166.6667 0.994 108"),
                         ("projects/C.md", "80 727 4.0 False 120 421 4.0 True 192 239 5.0 False"),
@@ -249,6 +250,8 @@ def main():
     with TemporaryDirectory() as directory:
         count = examples(Path(directory))
     print(f"通过　{len(blocks)} 个独立 Python 代码块，{count} 个示例脚本，8 份排程、两次冲突测试与验解回归测试")
+    print(run("排程验解", "-O", "-m", "reader.check_workshop"))
+    print(run("整数下界", "-O", "-m", "reader.check_bounds"))
     print(run("推理调度与独立实作", "-O", "-m", "reader.check_serving"))
 
 

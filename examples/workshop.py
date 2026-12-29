@@ -5,6 +5,7 @@ from itertools import permutations
 from pathlib import Path
 
 NOW = 2  # 每格半小时，机台和治具占用区间为 [开始, 结束)
+COMPLETED = {"A1": NOW, "B1": NOW, "C1": NOW}  # 仅这三道工序有早班完工记录
 NUMBERS = ("duration", "fixture", "release", "due", "weight")
 FIELDS = ("job", "operation", "machine", *NUMBERS)
 SOURCE = Path(__file__).with_name("workshop.csv")
@@ -27,9 +28,12 @@ def integer(value, field):
 
 
 def validate(tasks):
-    """也检查读入后直接修改的参数，避免错误键或工时改变前序关系。"""
+    """每单两道工序。只有早班记录能补足省略的前序。"""
+    if not tasks:
+        raise ValueError("工序表为空")
     for op, row in tasks.items():
         if (set(row) != set(FIELDS) or row["operation"] not in ("1", "2")
+                or not isinstance(row["job"], str) or not row["job"].strip()
                 or op != row["job"] + row["operation"]):
             raise ValueError(f"{op} 工序字段或编号有误")
         if row["machine"] not in ("M1", "M2", "M3"):
@@ -38,8 +42,11 @@ def validate(tasks):
             raise ValueError(f"{op} 参数须为非负整数")
         if row["duration"] == 0 or row["fixture"] > 1:
             raise ValueError(f"{op} 工时须为正，治具用量须为 0 或 1")
-    if "D2" in tasks and "D1" not in tasks:
-        raise ValueError("缺少前序 D1")
+        first, last = row["job"] + "1", row["job"] + "2"
+        if first not in tasks and first not in COMPLETED:
+            raise ValueError(f"缺少前序 {first}")
+        if last not in tasks:
+            raise ValueError(f"缺少末道工序 {last}")
 
 
 def source_rows(path=SOURCE):
@@ -90,10 +97,13 @@ def earliest(op, plan, tasks, outage):
     if outage and task["machine"] == "M2":
         start = max(start, 6)  # M2 在 [2, 6) 停机
     prev = task["job"] + "1"
-    if task["operation"] == "2" and prev in tasks:
-        if prev not in plan:
-            return None
-        start = max(start, plan[prev][1])
+    if task["operation"] == "2":
+        if prev in tasks:
+            if prev not in plan:
+                return None
+            start = max(start, plan[prev][1])
+        elif prev not in COMPLETED:
+            raise ValueError(f"缺少前序 {prev}")
     for other, (_, end) in plan.items():
         prior = tasks[other]
         if task["machine"] == prior["machine"] or (task["fixture"] and prior["fixture"]):
@@ -123,6 +133,7 @@ def edd(tasks, outage):
 
 
 def cost(plan, tasks):
+    """仅给已校验的工单与完整排程计分，可行性由 schedule.check 独立检查。"""
     if plan.keys() != tasks.keys():
         raise ValueError("排程与待排工序不一致")
     return sum(r["weight"] * max(0, plan[op][1] - r["due"])
