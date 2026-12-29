@@ -254,6 +254,21 @@ print(verify((9, 3), (6.5, 4.5)))
 """
             require(run("精确证书", "-O", "-", code=code+probes).endswith(
                 "工时不可行 False 价格不可行"), "舍入或漏列导致假证书")
+        if name == "chapters/21.md" and "def replay(" in code:
+            probes = """
+for log, duration, expected in [
+    ([], 2, (2, "开工")),
+    ([(1, 6, 3)], 2, (2, "拒绝开工")),
+    ([(1, 6, 2)], 2, (6, "暂缓发令")),
+    ([(4, 6, 2)], 2, (2, "开工")),
+    ([(4, 6, 2)], 3, (6, "暂缓发令")),
+]:
+    for events in (log, iter(log)):
+        result = replay(events, duration=duration)
+        if result != expected:
+            raise ValueError((log, type(events).__name__, duration, result, expected))
+"""
+            run("现场故障与消息延迟", "-O", "-", code=code+probes)
     for name in [*CHAPTERS, *PROJECTS]:
         if name != "chapters/09.md":
             require(name in results, f"{name} 缺少 Python 实验")

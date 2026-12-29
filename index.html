@@ -4518,6 +4518,7 @@ s+p\le a\quad\text{或}\quad s\ge b.
     return start
 
 def replay(events, now=2, duration=2):
+    events = tuple(events)  # 对有限日志取快照，供筛选通知和检查现场各读一次
     known = [(a, b) for a, b, notice in events if notice &lt;= now]
     start = propose(now, duration, known)
     if start &gt; now:
