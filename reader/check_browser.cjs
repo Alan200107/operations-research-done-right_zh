@@ -192,6 +192,14 @@ async function records(page,context) {
     await a.reload();
     assert.equal(await a.inputValue("#ch06 textarea"),"记录 c05");
     assert.equal(await a.getAttribute("#start","href"),"#ch15");
+    // 同一页再次导入，取消后不能沿用上一次的成功提示。
+    let prompt;
+    a.once("dialog",d=>{prompt=d.message(); return d.dismiss();});
+    await a.setInputFiles("#upload",backup);
+    await a.getByText("已取消导入",{exact:false}).waitFor();
+    assert.match(prompt,/替换.*全部.*导出/);
+    await a.reload();
+    assert.equal(await a.inputValue("#ch06 textarea"),"记录 c05");
     await Promise.all([a.goto(url+"#ch02"),b.goto(url+"#ch03")]);
     await Promise.all([a.fill("#ch02 textarea","两台机器"),b.fill("#ch03 textarea","双重检查")]);
     await a.reload();
@@ -200,6 +208,26 @@ async function records(page,context) {
     assert.equal(await a.inputValue("#ch01 textarea"),note);
     console.log("旧版章节及小节链接、分章记录与备份迁移通过");
   } finally {await legacy.close();}
+  // 损坏的分章记录不能阻止确认后的整本恢复。确认前应原样保留。
+  const damaged=await context.browser().newContext();
+  try {
+    const tab=await damaged.newPage(), badKey="operations-research-zh-v2:ch01";
+    tab.setDefaultTimeout(6000);
+    await tab.goto(url+"#record");
+    await tab.evaluate(k=>localStorage.setItem(k,"{"),badKey);
+    await tab.reload();
+    assert.ok(await tab.isVisible("#warning"));
+    tab.once("dialog",d=>d.dismiss());
+    await tab.setInputFiles("#upload",backup);
+    await tab.getByText("已取消导入",{exact:false}).waitFor();
+    assert.equal(await tab.evaluate(k=>localStorage.getItem(k),badKey),"{");
+    tab.once("dialog",d=>d.accept());
+    await tab.setInputFiles("#upload",backup);
+    await tab.getByText("已导入 25",{exact:false}).waitFor();
+    await tab.reload();
+    assert.ok(!await tab.isVisible("#warning"));
+    assert.equal(await tab.inputValue("#ch01 textarea"),note);
+  } finally {await damaged.close();}
   // 存储空间不足时也应能在当前标签页打开已有备份。
   const restricted=await context.browser().newContext();
   try {

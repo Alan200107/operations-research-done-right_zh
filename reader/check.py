@@ -119,19 +119,38 @@ def catalog(docs):
             and "预留的 8 小时" in readme, "README 学时应为 2 + 49 + 19 + 8 = 78")
 
 
-def run(label, *args, code=None):
+def execute(label, *args, code=None):
     try:
-        proc = subprocess.run([sys.executable, "-E", "-B", "-X", "utf8", *args],
+        return subprocess.run([sys.executable, "-E", "-B", "-X", "utf8", *args],
                               input=code, cwd=ROOT, capture_output=True,
                               encoding="utf-8", timeout=60)
     except subprocess.TimeoutExpired:
         raise SystemExit(f"{label} 运行超过 60 秒") from None
+
+
+def run(label, *args, code=None):
+    proc = execute(label, *args, code=code)
     require(proc.returncode == 0, f"{label} 运行失败\n{proc.stdout}{proc.stderr}")
     return " ".join(proc.stdout.split())
 
 
+def check_task():
+    path = ROOT / "examples/portfolio_task.py"
+    result = execute(path.name, path)
+    if result.returncode == 2:
+        require("练习未通过" in result.stderr and not result.stdout, "空模板须明确提示未通过")
+        print("第 05 章 gap 尚未填写，练习未通过。已核对空模板退出码 2。")
+    else:
+        require(result.returncode == 0 and result.stdout.strip() == "方向检验通过 8 例",
+                f"gap 未通过 8 例\n{result.stdout}{result.stderr}")
+        print("第 05 章 gap 已通过 8 例")
+    bad = execute("错误实现", "-O", "-c",
+                  "from examples.portfolio_task import test_gap; test_gap(lambda b,g,r: 0)")
+    require(bad.returncode != 0 and "AssertionError" in bad.stderr, "未拒绝恒为零的 gap")
+
+
 def examples(directory):
-    scripts = sorted((ROOT / "examples").glob("*.py"))
+    scripts = sorted(p for p in (ROOT / "examples").glob("*.py") if p.name != "portfolio_task.py")
     outputs = {}
     for path in scripts:
         args = [directory] if path.name == "replay.py" else []
@@ -284,9 +303,10 @@ for log, duration, expected in [
                         ("projects/C.md", "80 727 4.0 False 120 421 4.0 True 192 239 5.0 False"),
                         ("projects/C.md", "1.6 3 0.6 0.5")]:
         require(any(value in out for out in results[name]), f"{name} 实验输出缺少 {value}")
+    check_task()
     with TemporaryDirectory() as directory:
         count = examples(Path(directory))
-    print(f"通过　{len(blocks)} 个独立 Python 代码块，{count} 个脚本（含 1 个练习模板），8 份排程、两次冲突测试与验解回归测试")
+    print(f"教材示例通过　{len(blocks)} 个 Python 代码块，{count} 个示例脚本，8 份排程、两次冲突测试与验解回归测试")
     print(run("组合验解", "-O", "-m", "reader.check_portfolio"))
     print(run("排程验解", "-O", "-m", "reader.check_workshop"))
     print(run("整数下界", "-O", "-m", "reader.check_bounds"))

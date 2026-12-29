@@ -241,11 +241,20 @@
     try {
       const backup = JSON.parse(await file.text());
       const next = backup?.version===1 ? migrate(backup) : validate(backup);
-      if (!confirm("用这份备份替换浏览器里的学习记录？")) return;
+      if (!confirm("用这份备份替换本书全部学习记录？当前笔记、答题和进度都会被覆盖。如需保留，请取消并先导出。")) {
+        $("#notice").textContent = "已取消导入，当前记录未替换。";
+        return;
+      }
       delete next.generation;
       const revision = Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
       try {
         localStorage.setItem(key, JSON.stringify({...next,generation:revision}));
+        // 新备份写入成功后才清理无法解析的旧记录，否则刷新时会在判断批次前报错。
+        for (const id of fields) {
+          const name = storageKey(id), raw = localStorage.getItem(name);
+          try { JSON.parse(raw); }
+          catch { if (localStorage.getItem(name) === raw) localStorage.removeItem(name); }
+        }
         generation = revision;
         snapshot = [];
         memoryOnly = false;

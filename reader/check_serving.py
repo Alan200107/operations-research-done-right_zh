@@ -124,7 +124,13 @@ def challenge():
         expect(starts["L"]-rows["L"] == wait and
                sum(starts[j]+1-rows[j] <= 4 for j in order) == hits, order)
         expect(now == (1022 if order == "XALBC" else 1016), (order, now))
-    print("R1　独立实作三张基准表与一次预测失准通过")
+        if order != "XALBC":
+            last = order[-1]
+            shifted = starts[last] - 1
+            prev = order[-2]
+            expect(rows[last] <= shifted < starts[prev] + duration[prev],
+                   "末项提前 1 毫秒应仅触发重叠")
+    print("队列题三张基准表与一次预测失准复算通过，未检查读者代码")
 
 
 if __name__ == "__main__":

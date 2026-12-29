@@ -1,5 +1,6 @@
 """第 05 章独立练习。只填写 gap，保存后运行 python examples/portfolio_task.py。"""
 from math import isclose
+import sys
 
 
 def gap(b, g, r):
@@ -25,4 +26,5 @@ if __name__ == "__main__":
     try:
         test_gap(gap)
     except NotImplementedError as exc:
-        print("待填写 gap。", exc)
+        print("练习未通过，gap 尚未实现。", exc, file=sys.stderr)
+        raise SystemExit(2) from None
