@@ -11,7 +11,12 @@
   const lessons = all(".lesson");
   const pages = all("main > .page");
   if (location.protocol === "file:") $("#single").hidden = true;
-  const key = "operations-research-zh-v1";
+  // 浏览器自测只在专用 iframe 中创建记录，不读写读者的学习进度。
+  const checking = window !== window.top && location.search === "?reader-check";
+  document.documentElement.toggleAttribute("data-reader-check",checking);
+  const key = checking ? "operations-research-zh-check-v1" : "operations-research-zh-v1";
+  const fields = ["last","night",...lessons.map(p=>p.id)];
+  const storageKey = id => key+":"+id;
   const fresh = () => ({
     version:1, night:false, last:"",
     units: Object.fromEntries(lessons.map(p => [p.id, {
@@ -19,8 +24,7 @@
     }]))
   });
 
-  function parse(raw) {
-    const data = JSON.parse(raw);
+  function validate(data) {
     const ids = lessons.map(p => p.id);
     if (data?.version !== 1 || typeof data.night !== "boolean" ||
         !(data.last === "" || ids.includes(data.last)) ||
@@ -37,20 +41,34 @@
     return data;
   }
 
-  let state = fresh(), saved = null, memoryOnly = false;
+  let state = fresh(), snapshot = [], memoryOnly = false, generation = "";
   const redraw = [];
+  function temporary() {
+    memoryOnly = true;
+    $("#warning").hidden = false;
+  }
   function sync() {
     if (memoryOnly) return false;
     try {
-      const raw = localStorage.getItem(key);
-      if (raw === saved) return false;
-      state = raw === null ? fresh() : parse(raw);
-      saved = raw;
+      // 原有整本存档保留为基线。导入新备份后只接受同一批次的修改。
+      const current = [localStorage.getItem(key), ...fields.map(id=>localStorage.getItem(storageKey(id)))];
+      if (current.every((value,i)=>value===snapshot[i])) return false;
+      const base = current[0] === null ? fresh() : JSON.parse(current[0]);
+      const revision = base.generation || "";
+      delete base.generation;
+      fields.forEach((id,i) => {
+        const part = JSON.parse(current[i+1]);
+        if (part?.generation !== revision) return;
+        if (id==="last" || id==="night") base[id] = part.value;
+        else base.units[id] = part.value;
+      });
+      state = validate(base);
+      generation = revision;
+      snapshot = current;
       return true;
     } catch {
       // 保留原记录，避免以空白数据覆盖损坏或暂时不可读的存档。
-      memoryOnly = true;
-      $("#warning").hidden = false;
+      temporary();
       return false;
     }
   }
@@ -59,32 +77,33 @@
     theme(); refresh();
     if (!$("#record").hidden) notebook();
   }
-  function change(edit, quiet = false) {
-    // 只把本次操作应用到最新快照，避免标签页之间整本覆盖。
+  function change(id, edit, quiet = false) {
+    // 各单元独立保存，两个标签页同时编辑不同章节不会覆盖彼此。
     const changed = sync();
     edit(state);
     if (!memoryOnly) {
       try {
-        const raw = JSON.stringify(state);
-        if (raw !== saved) localStorage.setItem(key,raw);
-        saved = raw;
+        const value = id==="last" || id==="night" ? state[id] : state.units[id];
+        const raw = JSON.stringify({generation,value});
+        const pos = fields.indexOf(id)+1;
+        if (raw !== snapshot[pos]) localStorage.setItem(storageKey(id),raw);
+        snapshot[pos] = raw;
       } catch {
-        memoryOnly = true;
-        $("#warning").hidden = false;
+        temporary();
       }
     }
     if (!quiet || changed) updateView();
   }
   sync();
   window.addEventListener("storage", e => {
-    if ((e.key === key || e.key === null) && sync()) updateView();
+    if ((e.key === key || e.key === null || e.key.startsWith(key+":")) && sync()) updateView();
   });
   window.addEventListener("pageshow", () => {if (sync()) updateView();});
   function theme() {
     document.documentElement.toggleAttribute("data-night", state.night);
     $("#theme").textContent = state.night ? "日间" : "夜间";
   }
-  $("#theme").onclick = () => change(s => {s.night = !s.night;});
+  $("#theme").onclick = () => change("night",s => {s.night = !s.night;});
   theme();
   function refresh() {
     let count=0, total=0, estimated=0, attempted=0, correct=0;
@@ -123,7 +142,7 @@
   for (const p of lessons) {
     const note = $("textarea",p), done = $('input[type="checkbox"]',p), mins = $('input[type="number"]',p);
     const readUnit = () => state.units[p.id];
-    const editUnit = (fn, quiet) => change(s => fn(s.units[p.id]), quiet);
+    const editUnit = (fn, quiet) => change(p.id,s => fn(s.units[p.id]), quiet);
     const error = el("small","用时需为 0 至 99999 的整数分钟，未保存这次输入。","invalid");
     error.id = p.id + "-invalid";
     error.hidden = true;
@@ -189,15 +208,24 @@
     if (!file) return;
     e.target.value = "";
     try {
-      const next = parse(await file.text());
+      const next = validate(JSON.parse(await file.text()));
       if (!confirm("用这份备份替换浏览器里的学习记录？")) return;
-      const raw = JSON.stringify(next);
-      localStorage.setItem(key, raw);
-      saved = raw; state = next; memoryOnly = false;
-      $("#warning").hidden = true;
+      delete next.generation;
+      const revision = Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
+      try {
+        localStorage.setItem(key, JSON.stringify({...next,generation:revision}));
+        generation = revision;
+        snapshot = [];
+        memoryOnly = false;
+        $("#warning").hidden = true;
+      } catch {
+        temporary();
+      }
+      state = next;
       all(".invalid").forEach(box => {box.hidden=true;});
       updateView();
-      $("#notice").textContent = "已导入 23 个单元的记录。";
+      $("#notice").textContent = memoryOnly ?
+        "已临时恢复备份。浏览器未能保存，刷新或关闭前请导出记录。" : "已导入 23 个单元的记录。";
     } catch { $("#notice").textContent = "导入失败，已有记录未替换。请检查备份格式和浏览器的本地存储权限。"; }
   };
   for (const pre of all("pre.python,pre.sh")) {
@@ -283,7 +311,10 @@
     if (!e.target.closest("#menu") && (!e.target.closest("#side") || e.target.closest("a"))) menu(false);
   });
   function go() {
-    const target=document.getElementById(location.hash.slice(1));
+    menu(false);
+    let id=location.hash.slice(1);
+    try { id=decodeURIComponent(id); } catch { id=""; }
+    const target=id ? document.getElementById(id) : null;
     const page=target?.closest(".page") || $("#home");
     pages.forEach(p=>p.hidden=p!==page);
     all("aside a").forEach(a=>{
@@ -291,7 +322,7 @@
       else a.removeAttribute("aria-current");
     });
     if (page.classList.contains("lesson")) {
-      change(s => {s.last=page.id;});
+      change("last",s => {s.last=page.id;});
     }
     if (page.id==="record") notebook();
     document.title=(page.dataset.name ? page.dataset.name+" · " : "")+"运筹优化的数学原理与求职实战";

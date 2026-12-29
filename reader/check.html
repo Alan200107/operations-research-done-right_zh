@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>阅读版兼容性检查 · 运筹优化</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23126553'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='sans-serif' font-size='16' font-weight='bold' fill='white'%3EOR%3C/text%3E%3C/svg%3E">
+  <style>
+    * {box-sizing:border-box}
+    body {margin:0; background:#f6f8f6; color:#17312e; font:16px/1.65 system-ui,sans-serif}
+    main {max-width:740px; margin:5vh auto; padding:0 20px 30vh}
+    a {color:#156553}
+    h1 {font-size:clamp(1.5rem,5vw,2rem); margin:1rem 0 .3rem}
+    p {margin:.4rem 0 1.2rem}
+    button {background:#12614f; color:white; border:0; border-radius:6px; padding:.55em 1.2em; font:inherit; cursor:pointer}
+    button:disabled {opacity:.65; cursor:progress}
+    #status {margin-top:1rem; font-weight:650}
+    progress {display:block; width:100%; height:12px; accent-color:#12614f}
+    ul {padding:0; list-style:none; overflow-wrap:anywhere}
+    li {border-bottom:1px solid #d2dfd9; padding:.4rem 0; white-space:pre-wrap}
+    .error {color:#a12626}
+    #stage:not(:empty) {position:fixed; bottom:0; left:0; right:0; height:min(26vh,200px); overflow:hidden; pointer-events:none; border-top:2px solid #12614f}
+    iframe {display:block; border:0}
+  </style>
+</head>
+<body>
+  <main>
+    <a href="../index.html#home">← 返回教材</a>
+    <h1>阅读版兼容性检查</h1>
+    <p>在当前浏览器中逐一打开站内链接，检查窄屏和桌面公式、判断题、互动算例及学习记录恢复。请保持此页在前台。检查使用独立的临时存档，结束后自动清除。</p>
+    <button type="button" id="run">开始检查</button>
+    <noscript>此检查需要启用 JavaScript。</noscript>
+    <div id="status" role="status">尚未开始</div>
+    <progress value="0" max="1" aria-label="检查进度"></progress>
+    <ul id="report" aria-label="检查明细"></ul>
+  </main>
+  <div id="stage" aria-hidden="true"></div>
+  <script src="checks.js"></script>
+  <script src="check.js"></script>
+</body>
+</html>

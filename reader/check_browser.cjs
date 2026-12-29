@@ -1,5 +1,7 @@
-// 维护者测试。使用独立的 Playwright Chromium 环境，不连接个人浏览器配置。
-const {chromium} = require("playwright");
+// 维护者测试。使用独立的 Playwright 环境，不连接个人浏览器配置。
+const engine = process.env.BROWSER_ENGINE || "chromium";
+if (!["chromium","firefox","webkit"].includes(engine)) throw Error("未知浏览器引擎 " + engine);
+const browserType = require("playwright")[engine];
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -11,72 +13,29 @@ const url = process.argv[2] || pathToFileURL(index).href;
 const python = process.env.PYTHON || "python3";
 const ids = Array.from({length:20}, (_,i) => "c"+String(i+1).padStart(2,"0")).concat("cA","cB","cC");
 
+async function navigationBatch(page,sections) {
+  await page.addScriptTag({path:path.join(__dirname,"checks.js")});
+  return page.evaluate(sections=>checkLinks(document,sections),sections);
+}
+
 async function navigation(page) {
-  const report = await page.evaluate(async ids => {
-    const errors = [], targets = new Set();
-    let count = 0;
-    const check = (ok, msg) => { if (!ok) errors.push(msg); };
-    const list = sel => Array.from(document.querySelectorAll(sel));
-    const visible = elem => elem && elem.getClientRects().length > 0;
-    const unique = list("[id]").map(e=>e.id);
-    check(unique.length === new Set(unique).size, "重复 ID");
-    for (const selector of ["#side section a", ".part a"]) {
-      const set = list(selector);
-      check(set.length === ids.length, selector);
-      set.forEach((a,i) => {
-        const p = document.getElementById(ids[i]);
-        check(a.hash === "#"+p.id && a.textContent.includes(p.dataset.name), "目录 " + a.hash);
-      });
-    }
-    for (const [i,id] of ids.entries()) {
-      const p = document.getElementById(id);
-      const links = p.querySelectorAll("footer a");
-      const expected = [ids[i-1] || "setup", "home", ids[i+1] || "record"];
-      check(links.length === 3 && expected.every((n,j)=>links[j].hash==="#"+n), "页脚 " + id);
-      const heads = Array.from(p.querySelectorAll("h2"));
-      const sections = Array.from(p.querySelectorAll(".sub a"));
-      check(heads.length === sections.length && heads.every((h,j) =>
-        sections[j].hash === "#"+h.id && h.textContent.startsWith(sections[j].textContent)), "章内目录 " + id);
-    }
-    // 触发真实的链接默认动作，等待路由和布局更新。每次从该链接所属页出发。
-    async function navigate(hash, action) {
-      if (location.hash === hash) { action(); return; }
-      await new Promise(resolve => {
-        window.addEventListener("hashchange", resolve, {once:true});
-        action();
-      });
-    }
-    const pages = ["home","setup","resources","record",...ids];
-    for (const id of pages) {
-      const page = document.getElementById(id);
-      const start = () => navigate("#"+id, () => location.hash=id);
-      await start();
-      const links = list("#"+id+' a[href^="#"]');
-      if (id==="home") links.push(...list('header a[href^="#"], #side a[href^="#"]'));
-      for(const [n,original] of links.entries()) {
-        await start();
-        // 学习记录每次进入都按最新存档重建，不能复用上次的节点。
-        const a = id === "record" ? page.querySelectorAll('a[href^="#"]')[n] : original;
-        const details = a.closest("details");
-        if(details) details.open = true;
-        const hash = a.hash;
-        const target = document.getElementById(hash.slice(1));
-        if(!target || !visible(a)) {errors.push(id+" → "+hash+" 不可达"); continue;}
-        const container = target.closest(".page");
-        await navigate(hash, () => a.click());
-        check(location.hash === hash && visible(target) && visible(container),id+" → "+hash);
-        check(list("main>.page:not([hidden])").length === 1, "多页同时显示 "+hash);
-        check(document.querySelector("aside [aria-current]")?.hash==="#"+container.id,"目录定位 "+hash);
-        const box = target.getBoundingClientRect();
-        if (target !== container) check(box.top >= document.querySelector("header").offsetHeight-1 &&
-            box.top < innerHeight, "落点 "+hash+" 在 "+box.top);
-        count++; targets.add(hash);
-      }
-    }
-    return {errors,count,unique:targets.size};
-  },ids);
-  assert.deepEqual(report.errors,[]);
-  console.log("站内链接",report.count,"个，目标",report.unique,"个");
+  // 分组测试，避免在同一标签页内密集修改历史记录触发浏览器的导航限流。
+  const batches=[["home","setup","resources","record"]];
+  for(let n=0;n<ids.length;n+=5) batches.push(ids.slice(n,n+5));
+  const visited=new Set(), errors=[];
+  let count=0;
+  for(const batch of batches) {
+    const tab=await page.context().newPage();
+    try {
+      await tab.goto(url);
+      const report=await navigationBatch(tab,batch);
+      count+=report.count;
+      errors.push(...report.errors);
+      report.targets.forEach(h=>visited.add(h));
+    } finally {await tab.close();}
+  }
+  assert.deepEqual(errors,[]);
+  console.log("站内链接",count,"个，目标",visited.size,"个");
 }
 
 async function downloads(page) {
@@ -193,7 +152,81 @@ async function records(page,context) {
   assert.equal(await page.locator("#c01 .pass").count(),1);
   assert.equal(await page.locator("html[data-night]").count(),1);
   await page.click("#theme");
+  // 在旧版存档上同时写两章，刷新后再检查原始数据和新改动。
+  const legacy=await context.browser().newContext();
+  try {
+    const a=await legacy.newPage(), b=await legacy.newPage();
+    await a.goto(url);
+    await a.evaluate(data=>localStorage.setItem("operations-research-zh-v1",JSON.stringify(data)),data);
+    await a.reload();
+    assert.equal(await a.inputValue("#c01 textarea"),note);
+    await Promise.all([a.goto(url+"#c02"),b.goto(url+"#c03")]);
+    await Promise.all([a.fill("#c02 textarea","两台机器"),b.fill("#c03 textarea","双重检查")]);
+    await a.reload();
+    assert.equal(await a.inputValue("#c02 textarea"),"两台机器");
+    assert.equal(await a.inputValue("#c03 textarea"),"双重检查");
+    assert.equal(await a.inputValue("#c01 textarea"),note);
+  } finally {await legacy.close();}
+  // 存储空间不足时也应能在当前标签页打开已有备份。
+  const restricted=await context.browser().newContext();
+  try {
+    await restricted.addInitScript(()=>{
+      Storage.prototype.setItem=()=>{throw new DOMException("Full","QuotaExceededError");};
+    });
+    const tab=await restricted.newPage();
+    tab.setDefaultTimeout(6000);
+    await tab.goto(url+"#record");
+    tab.once("dialog",d=>d.accept());
+    await tab.setInputFiles("#upload",backup);
+    await tab.getByText("已临时恢复备份",{exact:false}).waitFor();
+    assert.equal(await tab.inputValue("#c01 textarea"),note);
+    assert.ok(await tab.locator("#warning").isVisible());
+  } finally {await restricted.close();}
   console.log("跨标签页笔记、用时、导入拒绝、备份恢复、配色与进度通过");
+}
+
+// 用同一份新建的临时配置启动两次 Chrome，避免把刷新视为跨会话保存。
+async function restartChrome(options) {
+  const profile=fs.mkdtempSync(path.join(require("node:os").tmpdir(),"or-reader-"));
+  try {
+    for (const first of [true,false]) {
+      const ctx=await browserType.launchPersistentContext(profile,{
+        ...options,viewport:{width:375,height:812},isMobile:true,hasTouch:true,deviceScaleFactor:2
+      });
+      try {
+        const tab=ctx.pages()[0] || await ctx.newPage();
+        tab.setDefaultTimeout(8000);
+        await tab.goto(url);
+        if (first) {
+          await tab.tap("#menu");
+          await tab.tap('aside a[href="#c17"]');
+          await tab.waitForSelector("#c17:visible");
+          await tab.tap("#c17 .sub a");
+          await tab.waitForURL(/#c17-s\d+$/);
+          await tab.fill("#c17 textarea","动态规划\n核对边界条件");
+          await tab.fill("#c17 input[type=number]","72");
+          await tab.tap("#c17 input[type=checkbox]");
+          await tab.tap("#c17 .picks button");
+          await tab.tap("#theme");
+          await tab.goto(url+"#cC");
+          await tab.fill("#cC textarea","比较两套方案");
+          assert.equal(await tab.isVisible("#warning"),false);
+        } else {
+          assert.equal(await tab.getAttribute("#start","href"),"#cC");
+          await tab.tap("#start");
+          await tab.waitForSelector("#cC:visible");
+          assert.equal(await tab.inputValue("#cC textarea"),"比较两套方案");
+          assert.equal(await tab.inputValue("#c17 textarea"),"动态规划\n核对边界条件");
+          assert.equal(await tab.inputValue("#c17 input[type=number]"),"72");
+          assert.equal(await tab.isChecked("#c17 input[type=checkbox]"),true);
+          assert.equal(await tab.locator("#c17 .picks [aria-pressed=true]").count(),1);
+          assert.equal(await tab.locator("html[data-night]").count(),1);
+          assert.equal(await tab.textContent("#status"),"1 / 23");
+        }
+      } finally {await ctx.close();}
+    }
+    console.log("触屏目录、章节深链与浏览器重启后继续阅读、笔记、计时、答题、进度和配色通过");
+  } finally {fs.rmSync(profile,{recursive:true,force:true});}
 }
 
 async function responsive(page) {
@@ -205,16 +238,27 @@ async function responsive(page) {
   await page.waitForSelector("#c08:visible");
   assert.equal(await page.inputValue("#search"),"");
   await page.locator("#c08 .sub a").last().click();
+  await page.click("#menu");
   await page.goBack();
+  await page.waitForSelector("#side",{state:"hidden"});
+  assert.equal(await page.getAttribute("#menu","aria-expanded"),"false");
   await page.goForward();
   await page.reload();
   assert.ok(await page.locator("#c08").isVisible());
+  await page.goto(url+"#c%30%31");
+  await page.waitForSelector("#c01:visible");
   await page.evaluate(()=>{
     document.querySelectorAll("details").forEach(d=>d.open=true);
     document.querySelectorAll(".page").forEach(p=>p.hidden=false);
   });
+  await page.addScriptTag({path:path.join(__dirname,"checks.js")});
+  let formulas=0;
   for (const width of [320,375,390,620,768,840,841,1024,1280,1600]) {
     await page.setViewportSize({width,height:844});
+    const result=await page.evaluate(()=>checkMath(document));
+    assert.deepEqual(result.errors,[],"数学公式宽度 "+width+" "+result.errors.slice(0,4).join(", "));
+    assert.equal(result.count,fs.readFileSync(index,"utf8").match(/<math /g).length);
+    formulas=result.count;
     const bad=await page.evaluate(()=>{
       const overflow=[...document.querySelectorAll(".page")].filter(p=>p.scrollWidth>p.clientWidth+2);
       const math=[...document.querySelectorAll("math")].filter(m=>!m.getBoundingClientRect().height);
@@ -222,11 +266,17 @@ async function responsive(page) {
     });
     assert.deepEqual(bad,[0,[],0],"页面宽度 "+width+" "+JSON.stringify(bad));
   }
-  console.log("移动端搜索、历史、10 个视口宽度通过");
+  console.log("移动端搜索、历史、10 个视口宽度通过，每个宽度核对公式",formulas,"条");
 }
 
 (async()=>{
-  const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL || undefined,headless:true});
+  const options={
+    executablePath:process.env.BROWSER_EXECUTABLE || undefined,
+    channel:engine === "chromium" ? process.env.BROWSER_CHANNEL : undefined,
+    headless:true
+  };
+  const browser=await browserType.launch(options);
+  console.log(engine, browser.version(), url.startsWith("file:") ? "离线版" : url);
   try {
     const ctx=await browser.newContext({viewport:{width:1360,height:850}});
     const errors=[];
@@ -244,4 +294,5 @@ async function responsive(page) {
   } finally {
     await browser.close();
   }
+  if(engine==="chromium" && !url.startsWith("file:")) await restartChrome(options);
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -5,6 +5,7 @@ from io import BytesIO
 from pathlib import Path
 import re
 import subprocess
+from xml.etree import ElementTree as ET
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 HERE = Path(__file__).resolve().parent
@@ -41,6 +42,27 @@ def resolve(match):
     return f'download="{file.name}" href="data:application/octet-stream;base64,{encode(file.read_bytes())}"'
 
 
+MATH_NS = "http://www.w3.org/1998/Math/MathML"
+ET.register_namespace("", MATH_NS)
+
+
+def math_box(match):
+    """由 HTML 容器滚动，保留浏览器原生 MathML 排版与 TeX 注释。"""
+    raw = match.group()
+    if 'accent="true"' in raw or 'mathvariant="' in raw:
+        math = ET.fromstring(raw)
+        for node in math.iter():
+            # Pandoc 已将特殊字形编码成数学 Unicode 字符。
+            if node.get("mathvariant") in ("double-struck", "script", "bold"):
+                del node.attrib["mathvariant"]
+            if node.tag in (f"{{{MATH_NS}}}mover", f"{{{MATH_NS}}}munder"):
+                if node[-1].attrib.pop("accent", None) == "true":
+                    node.set("accent" if node.tag.endswith("mover") else "accentunder", "true")
+        raw = ET.tostring(math, encoding="unicode", short_empty_elements=False)
+    style = "eq block" if 'display="block"' in raw else "eq"
+    return f'<span class="{style}">{raw}</span>'
+
+
 def render(source, page_id):
     # GitHub 用反引号保护易被 Markdown 误读的符号。交给 Pandoc 前恢复为 TeX。
     source = re.sub(r'^```math\n([\s\S]*?)\n```$', r'$$\n\1\n$$', source, flags=re.M)
@@ -55,6 +77,7 @@ def render(source, page_id):
     expected = len(re.findall(r'\$\$[\s\S]*?\$\$|\$[^\n$]+\$', source))
     if html.count("<math ") != expected:
         raise ValueError(f"{page_id} 有公式未渲染")
+    html = re.sub(r'<math\b.*?</math>', math_box, html, flags=re.S)
     numbers = iter(range(1, 200))
     html = re.sub(r'(<h[123]) id="[^"]*"', lambda m: f'{m[1]} id="{page_id}-s{next(numbers)}"', html)
     html = html.replace("<table", '<div class="tablewrap"><table').replace("</table>", "</table></div>")

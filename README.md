@@ -118,4 +118,12 @@ Windows 可用 `py -3.12 -m venv .venv` 创建环境，在 PowerShell 中运行 
 
 正文保存在 `chapters/` 与 `projects/`。阅读和运行例题无需构建。修改 Markdown 后，维护者可在已安装 Pandoc 3.10.1 的环境中执行 `python reader/build.py` 重新生成 `index.html`，用 `python reader/check.py` 检查链接、题目数量、学时和可运行示例。
 
-如需回归测试阅读界面，在已安装 Node.js、Playwright 和 Chromium 的环境中运行 `node reader/check_browser.cjs`。在命令末尾加上在线版网址可复测部署结果。测试会用独立浏览器环境检查目录与小节的落点、移动排版、答题、备份和下载内容，不会读取个人浏览器里的学习记录。
+在 Chrome、Safari 或 Firefox 中打开[在线自测页](https://alan200107.github.io/operations-research-done-right_zh/reader/check.html)，点击「开始检查」即可核对章节跳转、公式排版、交互和学习记录恢复。自测使用独立的临时存档，结束时自动清除。
+
+安装 Node.js、Playwright 和相应浏览器后，可在仓库根目录运行 `node reader/check_browser.cjs` 检查离线版。测试还会核对跨标签页保存、备份导入和下载内容。以下命令使用本机安装的 Google Chrome 和独立的临时配置复测在线版。
+
+```sh
+BROWSER_CHANNEL=chrome node reader/check_browser.cjs https://alan200107.github.io/operations-research-done-right_zh/
+```
+
+将命令开头的 `BROWSER_CHANNEL=chrome` 换成 `BROWSER_ENGINE=firefox` 或 `BROWSER_ENGINE=webkit`，可分别使用 Playwright 的 Firefox 或 WebKit。

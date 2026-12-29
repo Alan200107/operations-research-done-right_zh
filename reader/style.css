@@ -97,13 +97,14 @@ details[open] summary {border-bottom:1px solid var(--line)}
 .sA {background:#b4e3cc;color:#18372f}
 .sB {background:#efc899;color:#56391d}
 .sD {background:#bed8eb;color:#143d59}
-.tablewrap,pre,math[display=block] {overflow-x:auto;max-width:100%;margin:1.35em 0}
+.tablewrap,pre,.eq.block {overflow-x:auto;max-width:100%;margin:1.35em 0}
 table {border-collapse:collapse;min-width:100%;font-size:15px;line-height:1.65;font-variant-numeric:tabular-nums}
 td,th {padding:10px 13px;border-bottom:1px solid var(--line);text-align:left;min-width:5em;overflow-wrap:normal}
 th {color:var(--accent);background:var(--soft);white-space:nowrap}
-math {font-size:1.08em}
-math[display=block] {padding:14px 6px;display:block;text-align:center;line-height:1.55;background:var(--soft);border-radius:8px}
-math[display=inline] {max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle;padding-block:2px}
+.eq {display:inline-block;max-width:100%;overflow-x:auto;vertical-align:middle;padding:3px 1px;line-height:1.25}
+.eq.block {display:block;padding:14px 10px;background:var(--soft);border-radius:8px}
+.eq math {font-size:1.08em;width:max-content;max-width:none}
+.eq.block math {margin-inline:auto}
 code {font: .91em/1.75 "SFMono-Regular",Consolas,monospace;padding:.12em .34em;background:var(--soft);border-radius:4px}
 pre {background:var(--code);color:var(--on);padding:19px 20px;border-radius:8px;tab-size:4}
 pre code {font-size:14px;padding:0;background:transparent}
@@ -115,7 +116,7 @@ textarea {display:block;width:100%;min-height:104px;margin:12px 0;resize:vertica
 .invalid {display:block;color:var(--gold);margin-top:6px}
 input[aria-invalid=true] {border-color:var(--gold)}
 #side {overscroll-behavior:contain}
-.tablewrap,pre,math[display=block] {overscroll-behavior-x:contain}
+.tablewrap,pre,.eq {overscroll-behavior-x:contain}
 footer {align-items:baseline;margin:28px 0;border-top:1px solid var(--line);padding-top:18px}
 footer a {max-width:42%}
 #warning {position:fixed;bottom:0;left:0;right:0;background:var(--gold);color:var(--bg);padding:4px 16px;font-size:13px;text-align:center}
