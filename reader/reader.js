@@ -290,6 +290,16 @@
         "数值正确。展开下方解答，核对证明后再决定是否跳读。" : hint;
     };
   }
+  // 面试自评仅在内存中显示，独立于 25 个学习单元和历史存档。
+  const rubric = $("#rubric");
+  function scoreInterview() {
+    const [model, verified, faults, proof, limits] = all("input",rubric).map(box=>box.checked);
+    const score=[model,verified,faults,proof,limits].filter(Boolean).length;
+    const passed=score>=4 && verified && faults && proof;
+    $("output",rubric).textContent=score+" / 5　"+(passed ? "通过" : "待补练");
+  }
+  rubric.onchange=scoreInterview;
+  scoreInterview();
   const sliders = {
     ch04: ["自有工时上限",0,16,10,k => "成本 " + (60-3*Math.min(12,k)) + " 元　·　再增一小时可节省 " + (k<12?3:0) + " 元"],
     ch05: ["最低期望收益（百分点）",2,6,4,r=>{

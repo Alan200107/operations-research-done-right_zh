@@ -14,7 +14,7 @@
 
 在线版可直接使用交互算例、答题和笔记功能。单文件阅读版已内嵌正文、公式和示例包。记录保存在当前浏览器。旧版的笔记、用时、完成状态与阅读位置按原主题迁移，题面变化的判断题请重新作答。跨设备或切换在线与离线版本时，请使用「学习记录」导出与导入备份。导入会替换当前记录。
 
-已有数学基础时，可以从[两道诊断题](https://alan200107.github.io/operations-research-done-right_zh/#fast)开始，按证明能力跳过已掌握的 LP 或匹配例题。[每次 15–30 分钟](https://alan200107.github.io/operations-research-done-right_zh/#focus)核对一项结论，再用[独立实作](https://alan200107.github.io/operations-research-done-right_zh/#challenge)替换后两轮复核。从[五行请求](examples/queue.csv)独立实现三种派工规则，故意破坏时间表，最后解释为什么等待保护也会超时。仍用上面的 78 小时预算。
+已有数学基础，可选[第一周 8 小时快速路线](https://alan200107.github.io/operations-research-done-right_zh/#fast)。首日用 20 分钟诊断，按证明能力跳过熟悉的 LP 或匹配例题，不自动勾选完成。接着用 175 分钟做[八段练习](https://alan200107.github.io/operations-research-done-right_zh/#focus)，用 4 小时从[五行请求](examples/queue.csv)完成[队列实作](https://alan200107.github.io/operations-research-done-right_zh/#challenge)，最后参加[45 分钟模拟面试](https://alan200107.github.io/operations-research-done-right_zh/#interview)。补例题最多 30 分钟，另留 30 分钟排错，全部用上共 9 小时。首次环境配置另计 2 小时。面试复用项目 A，实作替换后两轮复核，全书仍为 78 小时。
 
 ## 准备环境　·　2 小时
 

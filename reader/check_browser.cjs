@@ -279,7 +279,10 @@ async function quickRoute(page) {
   }
   await page.click('#fast a[href="#focus"]');
   await page.waitForURL(/#focus$/);
-  assert.equal(await page.locator("#related a[href^='https://']").count(),4);
+  const references=await page.locator("#related a").evaluateAll(links=>links.map(a=>a.pathname+a.hash));
+  assert.deepEqual(references,["/quantitative-finance-done-right_zh/#s7.3","/quantitative-finance-done-right_zh/#s4.4",
+    "/LLM-done-right_zh/#unit-25-read-3","/LLM-done-right_zh/#unit-27-read-6",
+    "/LLM-done-right_zh/projects/fast.html#gpt","/quantitative-finance-done-right_zh/#fast"]);
   await page.click('#fast .primary');
   await page.waitForSelector("#challenge:visible");
   assert.equal(await page.locator("#challenge tbody tr").count(),5);
@@ -288,6 +291,23 @@ async function quickRoute(page) {
   await page.click("#challenge [download]");
   const sample=await (await download).path();
   assert.ok(fs.readFileSync(sample).equals(fs.readFileSync(path.join(root,"examples","queue.csv"))));
+  await page.click('#challenge a[href="#interview"]');
+  await page.waitForSelector("#interview:visible");
+  assert.ok(await page.locator("#shift").evaluate(e=>e.parentElement.scrollWidth===e.parentElement.clientWidth));
+  await page.click("#interview-key summary");
+  const score=page.locator("#rubric output");
+  const items=page.locator("#rubric input");
+  assert.equal(await items.count(),5);
+  for(let k=0;k<5;k++) await items.nth(k).check();
+  assert.match(await score.innerText(),/5 \/ 5.*通过/);
+  for(let k=0;k<5;k++) {
+    await items.nth(k).uncheck();
+    assert.match(await score.innerText(),k===0 || k===4 ? /4 \/ 5.*通过/ : /4 \/ 5.*待补练/);
+    await items.nth(k).check();
+  }
+  await items.nth(0).uncheck();
+  await items.nth(4).uncheck();
+  assert.match(await score.innerText(),/3 \/ 5.*待补练/);
   await page.click('#menu');
   await page.click('aside a[href="#fast"]');
   await page.waitForSelector("#fast:visible");
@@ -299,7 +319,7 @@ async function quickRoute(page) {
   await page.goBack();
   await page.waitForSelector("#fast:visible");
   assert.equal(await page.inputValue("#lp-gate input"),"32");
-  console.log("快速路线诊断、移动端导航、独立实作下载、完成状态与项目 C 跳转通过");
+  console.log("8 小时路线、诊断、实作下载、模拟面试评分、完成状态与项目 C 跳转通过");
 }
 
 async function responsive(page) {

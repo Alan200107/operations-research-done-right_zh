@@ -1,7 +1,9 @@
 """从仓库根目录运行 python -B -O -m reader.check_workshop。手排基线，每次只改一处。"""
+import re
 from unittest.mock import patch
 
 from examples import replay, schedule, workshop
+from reader.check import ROOT, require
 
 
 def reject(error, reason, fn, *args):
@@ -64,6 +66,35 @@ def incomplete_jobs():
     print("工艺完整性通过　新单的前序和后序均须有据可查")
 
 
+def short_route():
+    fast = (ROOT/"reader/fast.html").read_text(encoding="utf-8")
+    challenge = (ROOT/"reader/challenge.html").read_text(encoding="utf-8")
+    lessons = [int(x) for x in re.findall(r"<li><b>(\d+) 分钟</b>", fast)]
+    hands_on = [int(x) for x in re.findall(r"<small>(\d+) 分钟</small>", challenge)]
+    require(lessons == [20, 25, 15, 20, 25, 25, 20, 25, 10, 15, 10, 10] and
+            sum(lessons[:8]) == 175 and sum(lessons[8:]) == 45 and sum(hands_on) == 240
+            and 20 + sum(lessons) + sum(hands_on) == 480, "快速路线学时有误")
+    tasks = workshop.read_tasks(False)
+    source = [[name, t["machine"], str(t["duration"]), "需" if t["fixture"] else "否",
+               str(t["due"]), str(t["weight"])] for name, t in tasks.items()]
+    table = fast.split('<table id="shift">')[1].split("</table>")[0]
+    require([re.findall(r"<td>(.*?)</td>", row) for row in re.findall(r"<tr>(<td>.*?)</tr>", table)]
+            == source, "面试工单与项目 A 不符")
+    good = [("A2", 2, 4), ("B2", 4, 7), ("C2", 2, 4)]
+    optimum = min(workshop.cost(p, tasks) for p in workshop.candidates(tasks, False))
+    require(schedule.check(good, tasks, False) == optimum == 2
+            and workshop.cost(workshop.edd(tasks, False), tasks) == 3, "面试答案或基线有误")
+    for rows, why in [(good[:-1], "遗漏"), ([good[0], ("B2", 3, 6), good[2]], "fixture")]:
+        try:
+            schedule.check(rows, tasks, False)
+        except AssertionError as exc:
+            require(why in str(exc), f"面试故障定位错误 {exc}")
+        else:
+            require(False, "面试坏表未被拒绝")
+    print("快速路线通过　20 + 175 + 240 + 45 = 480 分钟，面试最优值 2，基线 3，拒绝漏单与治具冲突")
+
+
 if __name__ == "__main__":
+    short_route()
     fault_injection()
     incomplete_jobs()

@@ -88,13 +88,22 @@
       input(doc.getElementById(id + "-range"), value);
       require(doc.querySelector("#" + id + " .lab output").textContent.includes(expected), id + " 算例计算有误");
     }
+    const before = doc.getElementById("status").textContent;
     for (const [id, answer] of [["lp-gate",32],["match-gate",1]]) {
       const form=doc.getElementById(id);
       input(form.querySelector("input"),answer);
       form.requestSubmit();
       require(form.querySelector("output").textContent.includes("数值正确"),"诊断题反馈有误");
     }
-    line("判断题 " + options + " 个选项及撤销、" + answers.length + " 个折叠区、7 个滑块及两道诊断通过");
+    const checks = [...doc.querySelectorAll("#rubric input")];
+    const score = doc.querySelector("#rubric output");
+    require(checks.length === 5, "面试评分项不齐");
+    for (const box of checks) box.click();
+    require(score.textContent.includes("5 / 5") && score.textContent.includes("通过"), "面试总分有误");
+    checks[1].click();
+    require(score.textContent.includes("待补练"), "漏查独立验解");
+    require(doc.getElementById("status").textContent === before, "诊断或面试改动了章节进度");
+    line("判断题 " + options + " 个选项及撤销、" + answers.length + " 个折叠区、7 个滑块、两道诊断及模拟面试评分通过");
   }
 
   async function records() {

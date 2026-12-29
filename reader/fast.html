@@ -1,9 +1,16 @@
 <section id="fast" class="page sprint" data-name="快速路线">
-  <div class="eyebrow">快速路线　 /　已有数学基础</div>
-  <h1>从能证明的那一步开始</h1>
-  <p>先闭卷做两道题，分别决定是否跳过线性规划与匹配的入门例题。快速路线复用正文和复核时间，跳读不会自动勾选完成。想系统学习，随时回到<a href="#home">全书 78 小时路线</a>。</p>
-  <div class="actions"><a href="#focus">选一段 15–30 分钟的练习 ↓</a><a href="#challenge">直接做 4 小时独立实作 →</a></div>
-  <h2>先用两道题定位起点</h2>
+  <div class="eyebrow">快速路线　 /　第一周选学</div>
+  <h1>8 小时，准备一场运筹面试</h1>
+  <p>会推导，想练建模和编程？用五行请求写一个能从空目录复跑的调度器，再用三道工序练习现场验解和面试答辩。</p>
+  <nav class="route-map" aria-label="快速路线用时">
+    <a href="#day-one"><small>01　首日诊断</small><strong>20 分钟</strong></a>
+    <a href="#focus"><small>02　八段练习</small><strong>175 分钟</strong></a>
+    <a href="#challenge"><small>03　队列实作</small><strong>4 小时</strong></a>
+    <a href="#interview"><small>04　模拟面试</small><strong>45 分钟</strong></a>
+  </nav>
+  <p class="meta">主线共 480 分钟。两道诊断各可补 15 分钟，另留 30 分钟排错，全部用上共 9 小时。首次<a href="#setup">配置环境</a>另计 2 小时。练习和面试复用正文与项目 A，队列实作替换最后两轮复核。回到<a href="#home">全书 78 小时路线</a>时不重复计时。</p>
+  <h2 id="day-one">第一天，先用纸笔 <small>20 分钟</small></h2>
+  <p>用 2 分钟写下“有方案”和“已证最优”各需要什么证据。闭卷做下方两题，分别用 8 和 6 分钟。最后 4 分钟对照证明，把缺的一步记下来。只答对数字不算通过。跳读不会自动勾选完成。</p>
   <div class="gate">
     <h3>01　线性规划</h3>
     <p>自有产能至多 6 小时，每小时 2 元。外包不限量，每小时 5 元。至少交付 10 小时，求最低成本。再给出一条对所有可行方案成立的下界。</p>
@@ -13,7 +20,7 @@
     </form>
     <details><summary>核对下界，选择下一步</summary>
       <p>设自有、外包工时为 x、y。成本 2x + 5y = 5(x + y) − 3x ≥ 50 − 18 = 32。取 (6, 4) 达到下界。</p>
-      <p>能独立写出下界和达到它的可行方案，就跳过前两章例题，直接读<a href="#ch03-s9">第 3.3 节的证书核验</a>。只算出数值时，从<a href="#ch02-s3">第 2.1 节的可行域</a>补起。</p>
+      <p>能独立写出下界与同值可行方案，跳过前两章例题，保留<a href="#ch03-s9">证书核验</a>。只算出数值时，用 15 分钟从<a href="#ch02-s3">可行域</a>补起，重画边界并标出取等点。</p>
     </details>
   </div>
   <div class="gate">
@@ -25,28 +32,65 @@
     </form>
     <details><summary>核对缺额，选择下一步</summary>
       <p>前三人合起来只连接两台机器，至多两人能上岗。加上丁，至多三人。甲配 A、乙配 B、丁配 C 达到这个数，缺额为 1。</p>
-      <p>能同时给出集合与匹配，可跳过基础指派例题，保留<a href="#ch06-s6">第 6.2 节的最优价格证书</a>。若只试过某一种排法，先复习<a href="#ch06-s3">第 6.1 节的 Hall 条件</a>。</p>
+      <p>能同时给出集合与匹配，跳过基础指派例题，保留<a href="#ch06-s6">最优价格证书</a>。若只试过一种排法，用 15 分钟复习<a href="#ch06-s3">Hall 条件</a>，找出缺额集合再作答。</p>
     </details>
   </div>
-  <h2 id="focus">一次只核对一个结论</h2>
-  <p>每次任选一行。15 分钟时，先读 5 分钟，再用 7 分钟遮住答案推导，最后 3 分钟记录反例。还有 15 分钟时，改一项条件，写下预测，再运行或手算核对。用浏览器后退键回到这里。</p>
+  <h2 id="focus">八段练习 <small>2 小时 55 分钟</small></h2>
+  <p>按顺序做，时间零散时任选一段。只读链接指向的小节，先独立写，再运行或手算。用浏览器后退键回到这里。</p>
   <ol class="focus-list">
-    <li><a href="#ch03-s9">最优性证书</a>　复核原方案与价格的可行性。再故意漏查一列，检查同价伪解能否混过关。</li>
-    <li><a href="#ch05-s6">KKT 条件</a>　写出驻点与互补松弛。将收益门槛从 2.8 提至 4，在<a href="#ch05-s12">双资产实验</a>核对权重和乘子。</li>
-    <li><a href="#ch09-s6">全幺模性（TU）</a>　说明整数右端项怎样传递到极点。再加一套共享治具限制，找出<a href="#ch09-s9">分数极点</a>。</li>
-    <li><a href="#ch10-s9">模型强度</a>　比较两种联动系数。转到<a href="#ch14-s6">真实求解日志</a>，解释 18、42、48 分别来自哪一步。</li>
-    <li><a href="#ch16-s6">排程</a>　用一个区间同时约束机台和治具。再到<a href="#ch16-s9">独立验解</a>，构造只违反治具互斥的候选表。</li>
-    <li><a href="#cA-s6">故障注入</a>　找出被移动的工序。用<a href="#ch22-s6">配对回放</a>解释为什么不能只统计成功运行。</li>
-    <li><a href="#cC-s7">项目 C 的观测窗口</a>　将请求整体推迟一秒，预测哪个指标会变。再改<a href="#cC-s8">缓存预算</a>，检查首词和后续词的尾延迟。</li>
+    <li><b>20 分钟</b>　<a href="#ch03-s9">LP 最优性证书</a>。逐列核对价格，拦住同价伪解。再用<a href="#ch06-s6">指派价格</a>给一张匹配表定下界。</li>
+    <li><b>25 分钟</b>　<a href="#ch05-s6">KKT 与数值验解</a>。在<a href="#ch05-s12">双资产实验</a>将门槛调到 4，核对乘子 0.375。填写 <code>gap</code>，解释为什么奇异矩阵也可以有唯一解。</li>
+    <li><b>15 分钟</b>　<a href="#ch09-s6">全幺模性（TU）</a>。说明整数右端项怎样传递到极点。加一套共享治具，找出<a href="#ch09-s9">分数极点</a>。</li>
+    <li><b>20 分钟</b>　<a href="#ch10-s9">MILP 松弛强度</a>。改变联动系数，读<a href="#ch14-s6">求解日志</a>，分清 18、42、48 分别是哪一步的界。</li>
+    <li><b>25 分钟</b>　<a href="#ch14-s9">求解状态</a>。对照<a href="#cA-s11">项目 A 的首解</a>，给“候选 14、下界 2”和“限时未找到候选”分别填状态、成本、下界和相对间隙，说明哪些格要留空。</li>
+    <li><b>25 分钟</b>　<a href="#ch16-s6">排程</a>。独立画机台和治具两条时间线。用<a href="#ch16-s9">区间相交判据</a>写一个冲突检查函数，测试刚好相接与重叠一格。</li>
+    <li><b>20 分钟</b>　<a href="#cA-s6">故障注入</a>。从原表定位一条停机违规，记录失败原因。用<a href="#ch22-s6">配对回放</a>说明为何不能只统计成功运行。</li>
+    <li><b>25 分钟</b>　<a href="#cC-s7">项目 C 的策略审计</a>。先手算两条请求，调换标签，再解释哪些指标无法发现错标。改变<a href="#cC-s8">缓存预算</a>，核对两种尾延迟。</li>
   </ol>
-  <div class="actions"><a class="primary" href="#challenge">从空文件写请求队列 →</a><span>4 小时 · 含故障注入与答辩</span></div>
-  <h2>已有结论，换一个条件检验</h2>
+  <div class="actions"><a class="primary" href="#challenge">从空文件写请求队列 →</a><span>4 小时 · 项目 C 变式，含故障注入与答辩</span></div>
+  <p class="meta">排错另留 30 分钟。先缩到两行输入，再比较手算与日志，定位首次分歧。保留失败输入，修复后同时重跑原例和反例。</p>
+  <h2 id="interview">实习与校招模拟面试 <small>45 分钟</small></h2>
+  <p>沿用项目 A 的正常早班。关掉参考实现，开一个空白文件。时刻 2，三张工单的第一道工序均已完成，无停机、无插单。剩余工序不可中断，时间取整数，区间左闭右开。三台机各一台，治具只有一套。请最小化加权总拖期。</p>
+  <div class="tablewrap"><table id="shift">
+    <thead><tr><th>工序</th><th>机台</th><th>工时</th><th>治具</th><th>交期</th><th>权重</th></tr></thead>
+    <tbody>
+      <tr><td>A2</td><td>M2</td><td>2</td><td>需</td><td>6</td><td>3</td></tr>
+      <tr><td>B2</td><td>M3</td><td>3</td><td>需</td><td>5</td><td>1</td></tr>
+      <tr><td>C2</td><td>M1</td><td>2</td><td>否</td><td>6</td><td>1</td></tr>
+    </tbody>
+  </table></div>
+  <ol id="rounds">
+    <li><b>10 分钟</b>　写变量、约束和目标，交一份可行排程。先报成本，再说手上有什么证据。</li>
+    <li><b>15 分钟</b>　独立写 <code>verify(rows)</code>，每行只含工序、开始和结束。根据上表判断能否执行，通过才返回重算成本。不得调用求解器或照抄排程函数。</li>
+    <li><b>10 分钟</b>　复制正确表，自己构造一次漏单、一次只违反治具互斥的改动。先写预期报错再运行，最后确认相接的区间仍可通过。</li>
+    <li><b>10 分钟</b>　假设求解器限时返回 <code>FEASIBLE</code>，成本 3、下界 1。能说最优吗？给出更好的表与证明，再用一分钟说明 <code>OPTIMAL</code> 的含义、模型局限和现场回退条件。</li>
+  </ol>
+  <details id="interview-key">
+    <summary>交卷后核对证明、故障与评分</summary>
+    <p>对每道剩余工序取整数开工时刻 s ≥ 2，完工时刻 e = s + 工时。同一机台的占用不得相交。本例每台只剩一项，还需 A 结束不晚于 B 开始，或 B 结束不晚于 A 开始。每单成本为权重 × max(0, 完工 − 交期)，求总成本最小。</p>
+    <p>A2 [2,4)、B2 [4,7)、C2 [2,4) 可行，只有 B 迟两格，成本 2。A 先用治具，B 最早在 7 完工，成本至少 2。B 先用，A 最早在 7 完工，成本至少 3。两种顺序穷尽，故 2 最优。</p>
+    <p>验解先核对行数与编号集合，再查整数时间、下限、工时和资源。删掉准时的 C2，成本看似不变却漏了单。只将 B2 平移到 [3,6)，第 3 格治具冲突。两份坏表都要在返回成本前拒绝。</p>
+    <p>限时记录只能给出 1 ≤ 最优成本 ≤ 3。验解能证可行，手推的界与成本 2 相等才补齐了证明。项目 A 中 <code>OPTIMAL</code> 还要复核整数界与成本。若现场新增停机，先按新约束重验候选和基线。仅在基线通过时才能回退，两者都不通过就停止发令。</p>
+    <p>每项有可展示的证据得 1 分。至少 4 分且验解、故障和最优性三项都通过才算过关。缺哪项就回看对应小节。</p>
+    <div id="rubric">
+      <div><label><input type="checkbox"> 模型与目标完整</label><a href="#cA-s4">目标与约束</a></div>
+      <div><label><input type="checkbox"> 独立验解能重算成本</label><a href="#cA-s5">验解顺序</a></div>
+      <div><label><input type="checkbox"> 两类坏表拒绝，相接通过</label><a href="#cA-s6">故障定位</a></div>
+      <div><label><input type="checkbox"> 分清状态并证明最优</label><a href="#cA-s11">限时与下界</a></div>
+      <div><label><input type="checkbox"> 能讲出局限与回退条件</label><a href="#ch21-s11">现场回退</a></div>
+      <output class="js" aria-live="polite"></output>
+    </div>
+    <p class="meta">自评分只在本页使用，不写入章节进度。想保留复盘，可在<a href="#cA-s12">项目 A 末尾</a>记下最先漏掉的一条约束。</p>
+  </details>
+  <h2 id="shared">已有结论，换一个条件检验</h2>
   <p class="meta">以下链接打开配套教材，供按需核对。快速路线无需重读这些章节。</p>
   <ul id="related">
     <li><a href="https://alan200107.github.io/quantitative-finance-done-right_zh/#s7.3" target="_blank" rel="noopener noreferrer">Quant 7.3 · 组合风险</a>　从最小方差权重 80% 与 20% 出发，再加收益约束。</li>
     <li><a href="https://alan200107.github.io/quantitative-finance-done-right_zh/#s4.4" target="_blank" rel="noopener noreferrer">Quant 4.4 · 重叠窗口</a>　将回测窗口换成同一份日志上的多次回放，哪些样本能独立计数？</li>
     <li><a href="https://alan200107.github.io/LLM-done-right_zh/#unit-25-read-3" target="_blank" rel="noopener noreferrer">LLM 25.2.1 · 配对估计与分层重采样</a>　两套排程共用一批工单，如何保留配对关系？</li>
     <li><a href="https://alan200107.github.io/LLM-done-right_zh/#unit-27-read-6" target="_blank" rel="noopener noreferrer">LLM 27.3.2 · 动态批处理与尾延迟</a>　如果解码中途允许补位，项目 C 中哪一条批次检查要改？</li>
+    <li><a href="https://alan200107.github.io/LLM-done-right_zh/projects/fast.html#gpt" target="_blank" rel="noopener noreferrer">微型 GPT · 逐词生成</a>　把贪心生成循环中的首词和后续词，标到项目 C 的同一条时间线上。</li>
+    <li><a href="https://alan200107.github.io/quantitative-finance-done-right_zh/#fast" target="_blank" rel="noopener noreferrer">Quant · 第一周快速路线</a>　复用配对比较与时点检查，给同一批请求换策略，说明何时才能知道实际长度。</li>
   </ul>
   <footer><a href="#home">← 全书目录</a><a href="#record">学习记录 →</a></footer>
 </section>

@@ -82,6 +82,17 @@ li::marker {color:var(--accent);font-weight:600}
 .gate input {width:5em;padding:2px 5px}
 .gate output {font-size:14px;font-weight:600}
 .focus-list a {font-weight:600}
+.route-map {display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:20px 0}
+.route-map a {background:var(--soft);padding:12px 14px;border-radius:8px;text-decoration:none}
+.route-map a:hover {background:var(--mark)}
+.route-map strong {display:block;font-size:19px;font-variant-numeric:tabular-nums}
+.focus-list b,#rounds b {color:var(--gold);white-space:nowrap}
+#shift td,#shift th {min-width:0;font-variant-numeric:tabular-nums;text-align:center}
+#rubric>div {display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;justify-content:space-between;border-bottom:1px solid var(--line);padding:9px 0}
+#rubric label {cursor:pointer}
+#rubric input {inline-size:16px;block-size:16px;vertical-align:middle;margin:0 6px 2px 0}
+#rubric a {font-size:14px}
+#rubric output {display:block;padding:12px 16px;background:var(--soft);border-radius:8px;margin-top:14px;color:var(--accent);font-weight:600}
 #related a {display:block;font-weight:600}
 .sprint h1,.sprint h2 {text-wrap:balance}
 #challenge th,#challenge td {min-width:0;text-align:right;font-variant-numeric:tabular-nums}
@@ -154,6 +165,9 @@ footer a {max-width:42%}
 }
 @media(max-width:620px) {
   .sprint h1 {font-size:clamp(24px,7.4vw,29px)}
+  .route-map {grid-template-columns:1fr 1fr}
+  .route-map a {padding:9px 11px}
+  #shift th,#shift td {padding:8px 3px;font-size:14px}
   #challenge th,#challenge td {padding:8px 5px;font-size:14px}
   .shortcuts {grid-template-columns:1fr;gap:8px}
   .shortcuts a {padding:10px 14px}
