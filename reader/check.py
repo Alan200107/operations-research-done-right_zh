@@ -242,11 +242,14 @@ def main():
                         ("chapters/12.md", "4 2 1.5 2.0"),
                         ("chapters/14.md", "cover 47.5714 48.0"),
                         ("projects/B.md", "0.5 50 100 接 拒 10"),
+                        ("projects/C.md", "0 6 None 166.6667 166.6667 1000 6 None 166.6667 0.994 108"),
+                        ("projects/C.md", "80 727 4.0 False 120 421 4.0 True 192 239 5.0 False"),
                         ("projects/C.md", "1.6 3 0.6 0.5")]:
         require(any(value in out for out in results[name]), f"{name} 实验输出缺少 {value}")
     with TemporaryDirectory() as directory:
         count = examples(Path(directory))
     print(f"通过　{len(blocks)} 个独立 Python 代码块，{count} 个示例脚本，8 份排程、两次冲突测试与验解回归测试")
+    print(run("推理调度与独立实作", "-O", "-m", "reader.check_serving"))
 
 
 if __name__ == "__main__":

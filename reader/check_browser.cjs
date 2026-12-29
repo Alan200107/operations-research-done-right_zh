@@ -20,7 +20,7 @@ async function navigationBatch(page,sections) {
 
 async function navigation(page) {
   // 分组测试，避免在同一标签页内密集修改历史记录触发浏览器的导航限流。
-  const batches=[["home","setup","resources","record"]];
+  const batches=[["home","setup","resources","record"],["fast","challenge"]];
   for(let n=0;n<ids.length;n+=5) batches.push(ids.slice(n,n+5));
   const visited=new Set(), errors=[];
   let count=0;
@@ -58,7 +58,7 @@ from pathlib import Path
 from zipfile import ZipFile
 import sys
 with ZipFile(sys.argv[1]) as z:
-    files = [*Path("examples").glob("*.py"), Path("examples/workshop.csv"), Path("requirements.txt")]
+    files = [*Path("examples").glob("*.py"), *Path("examples").glob("*.csv"), Path("requirements.txt")]
     assert sorted(z.namelist()) == sorted(p.as_posix() for p in files)
     assert all(p.read_bytes() == z.read(p.as_posix()) for p in files)
 `,archive], {cwd:root});
@@ -260,6 +260,46 @@ async function restartChrome(options) {
   } finally {fs.rmSync(profile,{recursive:true,force:true});}
 }
 
+async function quickRoute(page) {
+  await page.setViewportSize({width:320,height:760});
+  await page.goto(url+"#home");
+  const before=await page.textContent("#status");
+  const last=await page.getAttribute("#start","href");
+  await page.click('.shortcuts a[href="#fast"]');
+  for (const [gate,answer] of [["lp",32],["match",1]]) {
+    const form=page.locator("#"+gate+"-gate");
+    await form.locator("input").fill("0");
+    await form.locator("button").click();
+    assert.doesNotMatch(await form.locator("output").innerText(),/数值正确/);
+    await form.locator("input").fill(String(answer));
+    await form.locator("button").click();
+    assert.match(await form.locator("output").innerText(),/数值正确/);
+  }
+  await page.click('#fast a[href="#focus"]');
+  await page.waitForURL(/#focus$/);
+  assert.equal(await page.locator("#related a[href^='https://']").count(),4);
+  await page.click('#fast .primary');
+  await page.waitForSelector("#challenge:visible");
+  assert.equal(await page.locator("#challenge tbody tr").count(),5);
+  assert.ok(await page.locator("#challenge .tablewrap").evaluate(e=>e.scrollWidth===e.clientWidth));
+  const download=page.waitForEvent("download");
+  await page.click("#challenge [download]");
+  const sample=await (await download).path();
+  assert.ok(fs.readFileSync(sample).equals(fs.readFileSync(path.join(root,"examples","queue.csv"))));
+  await page.click('#menu');
+  await page.click('aside a[href="#fast"]');
+  await page.waitForSelector("#fast:visible");
+  assert.equal(await page.textContent("#status"),before);
+  assert.equal(await page.getAttribute("#start","href"),last);
+  await page.click('.focus-list a[href="#cC-s7"]');
+  await page.waitForSelector("#cC-s7:visible");
+  assert.match(await page.innerText("#cC-s7"),/相同日志/);
+  await page.goBack();
+  await page.waitForSelector("#fast:visible");
+  assert.equal(await page.inputValue("#lp-gate input"),"32");
+  console.log("快速路线诊断、移动端导航、独立实作下载、完成状态与项目 C 跳转通过");
+}
+
 async function responsive(page) {
   await page.setViewportSize({width:390,height:844});
   await page.click("#menu");
@@ -325,6 +365,7 @@ async function responsive(page) {
     await downloads(page);
     await exercises(page);
     await records(page,ctx);
+    await quickRoute(page);
     await responsive(page);
     assert.deepEqual(errors,[]);
   } finally {

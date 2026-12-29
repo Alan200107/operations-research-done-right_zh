@@ -21,7 +21,7 @@
   <input class="js" id="search" type="search" placeholder="搜索章节、概念或例题">
   <p id="hits" role="status" hidden></p>
   <nav aria-label="全书目录">
-    <div class="links"><a href="#home">全书目录</a><a href="#setup">准备环境</a><a href="#record" class="js">学习记录</a><a href="#resources">代码与资料</a></div>
+    <div class="links"><a href="#home">全书目录</a><a href="#setup">准备环境</a><a href="#fast">快速路线</a><a href="#challenge">独立实作</a><a href="#record" class="js">学习记录</a><a href="#resources">代码与资料</a></div>
     @@SIDE@@
   </nav>
 </aside>
@@ -50,10 +50,16 @@
     </div>
   </div>
   <div class="numbers"><b>22 章</b><b>132 个知识点</b><b>2 项实战 · 1 个案例</b><b>预计 78 小时</b></div>
+  <nav class="shortcuts" aria-label="按基础选择学习方式">
+    <a href="#fast"><strong>快速路线 →</strong><span>先诊断，再选一段 15–30 分钟练习</span></a>
+    <a href="#challenge"><strong>独立实作 →</strong><span>用 5 行请求，从零写一个调度器 · 4 小时</span></a>
+  </nav>
   <details class="guide"><summary>如何读完这本书</summary>@@INTRO@@</details>
   @@CARDS@@
   <footer><a href="#resources">代码与资料</a><a href="#setup">准备环境 →</a></footer>
 </section>
+@@FAST@@
+@@CHALLENGE@@
 <section id="setup" class="page">
   <div class="eyebrow">START HERE　 /　环境与数据</div>
   @@SETUP@@

@@ -14,6 +14,8 @@
 
 在线版可直接使用交互算例、答题和笔记功能。单文件阅读版已内嵌正文、公式和示例包。记录保存在当前浏览器。旧版的笔记、用时、完成状态与阅读位置按原主题迁移，题面变化的判断题请重新作答。跨设备或切换在线与离线版本时，请使用「学习记录」导出与导入备份。导入会替换当前记录。
 
+已有数学基础时，可以从[两道诊断题](https://alan200107.github.io/operations-research-done-right_zh/#fast)开始，按证明能力跳过已掌握的 LP 或匹配例题。[每次 15–30 分钟](https://alan200107.github.io/operations-research-done-right_zh/#focus)核对一项结论，再用[独立实作](https://alan200107.github.io/operations-research-done-right_zh/#challenge)替换后两轮复核。从[五行请求](examples/queue.csv)独立实现三种派工规则，故意破坏时间表，最后解释为什么等待保护也会超时。仍用上面的 78 小时预算。
+
 ## 准备环境　·　2 小时
 
 在解压后的仓库根目录打开终端。示例以 Python 3.12 测试，使用标准库、NumPy、SciPy 和 OR-Tools。以下命令适用于 macOS 与 Linux。
@@ -135,6 +137,8 @@ Windows 可用 `py -3.12 -m venv .venv` 创建环境，在 PowerShell 中运行 
 - **18–20**　[MIT 动态规划第 1–5 讲](https://ocw.mit.edu/courses/6-231-dynamic-programming-and-stochastic-control-fall-2015/pages/lecture-notes/)
 
 ## 维护阅读版
+
+[R1 复核结果](reader/verification-r1.md)记录了推理吞吐的观测窗口、异常时间表、独立实作基准和移动页面验收。单独复算项目 C 可执行 `python -m reader.check_serving`。
 
 正文保存在 `chapters/` 与 `projects/`。阅读和运行例题无需构建。修改 Markdown 后，维护者可在已安装 Pandoc 3.10.1 的环境中执行 `python reader/build.py` 重新生成 `index.html`，用 `python reader/check.py` 检查链接、题目数量、学时和可运行示例。
 

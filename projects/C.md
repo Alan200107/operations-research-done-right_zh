@@ -69,7 +69,8 @@ def replay(rule, durations):
     n = len(log)
     rate = sum(row[5] <= 3 for row in log) / n
     print(rule, log)
-    print(sum(waits.values()) / n, waits["L"], rate, n / now)
+    span = now - min(row[1] for row in log)
+    print(sum(waits.values()) / n, waits["L"], rate, n / span)
 
 for policy in ("FCFS", "SJF", "Guard"):
     replay(policy, actual)
@@ -166,11 +167,47 @@ $$
 python examples/serving.py
 ```
 
-先读 `trace`，再读 `choose`、`simulate` 与 `report`。每次生成 400 个请求，首个在 0 到达，其余用指数间隔累加再取整。固定种子 2026，三种到达率复用相同的随机样本，只有到达时钟按比例缩放。输入长度从 8、24、48 中抽取，预计输出从 4、12、24 中抽取，真实输出再加入随机误差并限制在 1 至 32。
+先读 `trace`、`choose` 与 `simulate`。每次生成 400 个请求，首个在 0 到达，其余用指数间隔累加再取整。固定种子 2026，三种到达率复用相同的随机样本，只有到达时钟按比例缩放。输入长度从 8、24、48 中抽取，预计输出从 4、12、24 中抽取，真实输出再加入随机误差并限制在 1 至 32。
 
 前三条规则每次只选一个请求。SJF 按单请求预计耗时排序，预计输出为 $h$、输入为 $p$ 时，排序用 $4+\lceil p/4\rceil+3(h-1)$。Guard 的等待阈值改为 100 毫秒。第四条 Batch 使用第三步的动态组批。所有策略只读当前已到达请求的公开字段。
 
-统计分位数时，先按请求计算指标，再在各自样本中升序取第 $\lceil qn\rceil$ 个值。吞吐为全部请求数除以从时刻 0 到最后一次完成的秒数，包含空闲与清空队列的时间。核对程序输出以下各行，再圈出 P95 改善而 P99 恶化的例子。
+**先验解。** `verify` 将同时开工的请求视为一批，检查每个编号恰好出现一次、到达先后、批大小、KV 预留及批次互斥。它还要独立复算首词与完工时刻。令 $d_i=n_i-1$，请求 $i$ 经历的每轮解码固定花 2 毫秒，批中每个请求 $j$（含自己）恰好与它共同参与 $\min(d_i,d_j)$ 轮。因此
+
+$$
+e_i=f_i+2d_i+\sum_{j\text{ 同批}}\min(d_i,d_j).
+$$
+
+这一式无需重跑逐词模拟，且 $n_i=1$ 时强制 $e_i=f_i$。它能查出一张表是否符合耗时与资源约束。若要证明派工遵守 SJF 或 Guard，还需在每次开工时重建可见队列，核对当时选了谁。
+
+**再计分。** `report` 先调用验解器，再逐请求算指标。分位数取各自升序样本的第 $\lceil qn\rceil$ 个值。吞吐按 $1000n/(\max_i e_i-t_0)$ 计，单位为请求/秒。默认 $t_0$ 为首个到达时刻，包含中间空闲与最后一批清空的时间。若需计入首个到达前的空闲，传入 `window_start`，须为不晚于首个到达的非负整数毫秒。
+
+**改一次时钟，检查一个反例。** 先猜下面两行的哪些量相同。再检查 100 毫秒的保护阈值能否保证最长等待。
+
+```python
+from examples.serving import Job, simulate, report
+
+for t in (0, 1000):
+    jobs = [Job(t, 8, 1)]
+    rows = simulate(jobs, [1], "FCFS")
+    score = report(jobs, [1], rows)
+    full = report(jobs, [1], rows, window_start=0)
+    print(t, score[0], score[2], round(score[-1], 4), round(full[-1], 4))
+
+jobs = [Job(0, 48, 32), Job(1, 8, 1)]
+rows = simulate(jobs, [32, 1], "Guard")
+print(rows[1].start - jobs[1].arrival)
+```
+
+<details>
+<summary>核对观测窗口与保护阈值</summary>
+
+两组 TTFT 都是 6 毫秒，TPOT 都无样本。默认窗口随日志平移，吞吐均为 166.6667。若固定从 0 观察，第二组额外含 1000 毫秒空闲，吞吐降至 0.9940。两种口径都可用，但比较策略时要固定定义。
+
+第一条长请求占用 $16+31\times3=109$ 毫秒，第二条等了 108 毫秒。Guard 只在下一次派工时检查等待，不能抢占已经开始的工作。
+
+</details>
+
+对照程序输出核对下表，再圈出 P95 改善而 P99 恶化的例子。
 
 <details>
 <summary>核对基准实验</summary>
@@ -204,7 +241,7 @@ from examples.serving import trace, simulate, report
 jobs, lengths = trace(16)
 for kv in (80, 120, 192):
     rows = simulate(jobs, lengths, "Batch", kv=kv)
-    a, b, c, d, throughput = report(jobs, lengths, rows)
+    a, b, c, d, throughput = report(jobs, lengths, rows, kv=kv)
     print(kv, b, d, b <= 500 and d <= 4)
 ```
 
@@ -213,7 +250,9 @@ for kv in (80, 120, 192):
 
 两个最短输入合计至少占 $2(8+32)=80$ 个槽，单个最长输入也需要 $48+32=80$ 个。三个预算得到的两项 P99 依次是 $(727,4)$、 $(421,4)$、 $(239,5)$。只有 120 同时通过。若物理预算为 192，可先试验把单批预留上限设为 120，控制同轮竞争。
 
-交付时写明日志种子、到达率、服务时间模型和统计分母。`check` 用小例核对同刻到达、批内提前结束和只有首词的请求。`report` 还核对请求覆盖、时间顺序和人数曲线的面积。它们能发现实现错误，却无法证明合成耗时符合真实硬件。上线前应在目标设备测量不同批大小和长度下的服务时间，用多份独立日志复验尾延迟，并单列拒单、超时和内存不足情况。一次有限回放顺利清空也不能推出长期队列稳定。
+在 `check()` 的三请求小例里，先把首批的预算从 80 改成 79，保持排程不变。再分别删除或复制一行、使下一批提前一毫秒开工、延后仅输出一个词元的请求的完成时刻。每次只改一处，确认 `report` 在输出分数前拒绝坏表。即使人数曲线面积等于累计停留时间，仍可能存在同一服务器的批次重叠。
+
+交付时写明日志种子、到达率、服务时间模型与观测窗口。合成耗时未在真实 GPU 上校准。上线前要用目标设备复测不同批大小和长度下的耗时，用多份独立日志复验尾延迟，并单列拒单、超时和内存不足情况。一次有限回放顺利清空也不能推出长期队列稳定。
 
 </details>
 

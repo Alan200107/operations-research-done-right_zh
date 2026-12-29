@@ -278,6 +278,18 @@
     const switched = $(".diagram").classList.toggle("swapped");
     $("#swap").textContent = switched ? "交叉指派 · 4 元　交换 ↻" : "顺序指派 · 101 元　交换 ↻";
   };
+  for (const [id,key,hint] of [
+    ["lp-gate",32,"先把总工时按外包计价，再扣掉自有产能最多能省的金额。"],
+    ["match-gate",1,"先只看甲乙丙能用的设备，再考虑丁。"]
+  ]) {
+    const form=$("#"+id), answer=$("input",form), feedback=$("output",form);
+    answer.oninput=()=>{feedback.textContent="";};
+    form.onsubmit=event=>{
+      event.preventDefault();
+      feedback.textContent=answer.valueAsNumber===key ?
+        "数值正确。展开下方解答，核对证明后再决定是否跳读。" : hint;
+    };
+  }
   const sliders = {
     ch04: ["自有工时上限",0,16,10,k => "成本 " + (60-3*Math.min(12,k)) + " 元　·　再增一小时可节省 " + (k<12?3:0) + " 元"],
     ch05: ["最低期望收益（百分点）",2,6,4,r=>{

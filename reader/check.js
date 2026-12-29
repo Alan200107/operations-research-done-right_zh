@@ -5,7 +5,7 @@
   const stage = document.querySelector("#stage");
   const testKey = "operations-research-zh-check-v2";
   const note = "容量 12 小时 <b>临界点</b>";
-  const groups = [["home", "setup", "resources", "record"]];
+  const groups = [["home", "setup", "resources", "record"], ["fast","challenge"]];
   for (let i = 1; i <= 22; i += 5) {
     groups.push(Array.from({length:Math.min(5,23-i)}, (_, j) => "ch" + String(i + j).padStart(2, "0")));
   }
@@ -86,7 +86,13 @@
       input(doc.getElementById(id + "-range"), value);
       require(doc.querySelector("#" + id + " .lab output").textContent.includes(expected), id + " 算例计算有误");
     }
-    line("判断题 " + options + " 个选项及撤销、" + answers.length + " 个折叠区、7 个滑块通过");
+    for (const [id, answer] of [["lp-gate",32],["match-gate",1]]) {
+      const form=doc.getElementById(id);
+      input(form.querySelector("input"),answer);
+      form.requestSubmit();
+      require(form.querySelector("output").textContent.includes("数值正确"),"诊断题反馈有误");
+    }
+    line("判断题 " + options + " 个选项及撤销、" + answers.length + " 个折叠区、7 个滑块及两道诊断通过");
   }
 
   async function records() {

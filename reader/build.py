@@ -1,5 +1,6 @@
 """用 Pandoc 将仓库内的教材生成一个支持离线阅读的 HTML 文件。"""
 from base64 import b64encode
+from csv import reader
 from html import escape
 from io import BytesIO
 from pathlib import Path
@@ -12,8 +13,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 README = (ROOT / "README.md").read_text(encoding="utf-8")
 TITLE = README.splitlines()[0][2:]
-FILES = sorted((ROOT / "examples").glob("*.py")) + [
-    ROOT / "examples/workshop.csv", ROOT / "requirements.txt"]
+FILES = sorted((ROOT / "examples").glob("*.py")) + sorted((ROOT / "examples").glob("*.csv")) + [
+    ROOT / "requirements.txt"]
 PAGES = [ROOT / name for name in re.findall(r'\]\(((?:chapters|projects)/\w+\.md)\)', README.split('## 全书目录')[1])]
 assert len(PAGES) == len(set(PAGES)) == 25
 
@@ -149,10 +150,16 @@ guide = README.split("## 怎样使用这本书", 1)[1].split("\n## ", 1)[0].stri
 intro = "\n\n".join(guide.split("\n\n")[:2]) + "\n\n" + toc.split("### 第一篇")[0].strip()
 pages = ''.join(article(file, i) for i, file in enumerate(PAGES))
 template = (HERE / "shell.html").read_text(encoding="utf-8")
+for part in ("fast", "challenge"):
+    template = template.replace("@@" + part.upper() + "@@", (HERE / (part + ".html")).read_text(encoding="utf-8"))
+queue = (ROOT / "examples/queue.csv").read_bytes()
+queue_rows = list(reader(queue.decode("utf-8").splitlines()))[1:]
 data = dict(TITLE=TITLE, CSS=(HERE / "style.css").read_text(encoding="utf-8"),
+            QUEUE="data:text/csv;base64,"+encode(queue),
+            QUEUE_ROWS="".join("<tr>"+"".join(f"<td>{escape(v)}</td>" for v in row)+"</tr>" for row in queue_rows),
             JS=(HERE / "reader.js").read_text(encoding="utf-8"), SIDE=''.join(side),
             CARDS=''.join(cards), INTRO=render(intro,'intro'), PAGES=pages,
             SETUP=render(prep, 'prep'), REFS=render(refs, 'refs'), ZIP=bundle())
-output = re.sub(r'@@([A-Z]+)@@', lambda m: data[m.group(1)], template)
+output = re.sub(r'@@([A-Z_]+)@@', lambda m: data[m.group(1)], template)
 (ROOT / "index.html").write_text(output, encoding="utf-8")
 print("生成 index.html，含", len(PAGES), "个学习单元和", output.count("<math "), "个公式。")
