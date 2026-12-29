@@ -138,7 +138,11 @@ def examples(directory):
         outputs[path.name] = run(path.name, path, *args)
     expected = {
         "fixtures.py": ["LP 成本 5 整数成本 8 绝对差 3"],
-        "portfolio.py": ["4.0 0.50 0.50 4.00 1.118 0.3750"],
+        "portfolio.py": ["4.0 0.50 0.50 4.00 1.118 0.3750",
+                         "等价最优 B=0.50 原目标 0.500 后窗均值 3.50",
+                         "等价最优 B=0.75 原目标 0.500 后窗均值 4.25",
+                         "等价最优 B=1.00 原目标 0.500 后窗均值 5.00",
+                         "共线 B=0.50 原目标 1.125", "加罚 B=0.50 原目标 0.500 含罚目标 0.550"],
         "formulations.py": ["loose 18.0 48.0", "tight 42.0 48.0", "cover 47.571429 48.0"],
         "benchmark.py": ["8 个小例通过", "60 条实验记录"],
         "serving.py": ["通过 3 组负载、4 种策略及队列守恒检查"],
@@ -239,6 +243,7 @@ def main():
         if name != "chapters/09.md":
             require(name in results, f"{name} 缺少 Python 实验")
     for name, value in [("chapters/05.md", "4.0 4.00 1.118 0.3750"),
+                        ("chapters/05.md", "方向检验通过 8 例"),
                         ("chapters/12.md", "4 2 1.5 2.0"),
                         ("chapters/14.md", "cover 47.5714 48.0"),
                         ("projects/A.md", "9007199254740995 9007199254740996"),
@@ -249,7 +254,8 @@ def main():
         require(any(value in out for out in results[name]), f"{name} 实验输出缺少 {value}")
     with TemporaryDirectory() as directory:
         count = examples(Path(directory))
-    print(f"通过　{len(blocks)} 个独立 Python 代码块，{count} 个示例脚本，8 份排程、两次冲突测试与验解回归测试")
+    print(f"通过　{len(blocks)} 个独立 Python 代码块，{count} 个脚本（含 1 个练习模板），8 份排程、两次冲突测试与验解回归测试")
+    print(run("组合验解", "-O", "-m", "reader.check_portfolio"))
     print(run("排程验解", "-O", "-m", "reader.check_workshop"))
     print(run("整数下界", "-O", "-m", "reader.check_bounds"))
     print(run("推理调度与独立实作", "-O", "-m", "reader.check_serving"))

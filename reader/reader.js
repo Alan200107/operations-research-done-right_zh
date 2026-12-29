@@ -293,9 +293,12 @@
   const sliders = {
     ch04: ["自有工时上限",0,16,10,k => "成本 " + (60-3*Math.min(12,k)) + " 元　·　再增一小时可节省 " + (k<12?3:0) + " 元"],
     ch05: ["最低期望收益（百分点）",2,6,4,r=>{
-      const b=Math.max(0.2,(r-2)/4);
-      return "A 权重 "+(1-b).toFixed(2)+"　·　B 权重 "+b.toFixed(2)+"　·　标准差 "+
-        Math.hypot(1-b,2*b).toFixed(3)+"　·　收益乘子 "+((5*b-1)/4).toFixed(4);
+      // 滑块每步 0.1 对应权重变化 0.025。保留三位，否则显示的解可能低于门槛。
+      const low=(Math.round(10*r)-20)/40, b=Math.max(0.2,low);
+      const left=low.toFixed(3), flat=low===1 ? left : "["+left+", 1.000]";
+      return "原例　A 权重 "+(1-b).toFixed(3)+"　·　B 权重 "+b.toFixed(3)+"　·　标准差 "+
+        Math.hypot(1-b,2*b).toFixed(3)+"　·　收益乘子 "+((5*b-1)/4).toFixed(4)+
+        "\n秩一对照　最优 B 权重\n载荷 (1, 1)　"+flat+"\n载荷 (1, 2)　"+left;
     },0.1],
     ch14: ["统一联动系数 M",8,100,100,m=>
       "手写松弛下界 "+(16+200/m).toFixed(2)+" 元　·　整数成本 48 元　·　保留三条线的物理上限"],

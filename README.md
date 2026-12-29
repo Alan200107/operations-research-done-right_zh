@@ -115,7 +115,7 @@ Windows 可用 `py -3.12 -m venv .venv` 创建环境，在 PowerShell 中运行 
 | 实验 | 入口 | 自检 |
 |---|---|---|
 | 工时和固定费 | [linear.py](examples/linear.py) | 对照紧约束和宽松约束下的界 |
-| 组合风险与收益门槛 | [portfolio.py](examples/portfolio.py) | 门槛 4 时权重各半，验算 KKT 残差 |
+| 组合风险与收益门槛 | [portfolio.py](examples/portfolio.py) · [填写验解函数](examples/portfolio_task.py) | 对比两个秩一模型，独立核对一阶最优性 |
 | 治具数量 | [fixtures.py](examples/fixtures.py) | 用精确分数核对松弛与整数指派 |
 | 求解器比较 | [formulations.py](examples/formulations.py) | 松弛下界从 18 升至约 47.57，整数成本保持 48 |
 | 车间基线 | [workshop.py](examples/workshop.py) | 最早交期与小规模穷举 |
