@@ -4084,10 +4084,7 @@ python examples/schedule.py</code></pre>
 <details>
 <summary>核对未来价值表</summary>
 
-<p>明天来单且装得下时，接单赚 100 元，拒绝赚 0 元。其余情形收入都为零。因此</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mo stretchy="false" form="prefix">(</mo><mi>w</mi><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>100</mn><mi>p</mi><mspace width="0.167em"></mspace><mn mathvariant="bold">𝟏</mn><mo stretchy="false" form="prefix">{</mo><mi>w</mi><mo>≥</mo><mn>2</mn><mo>,</mo><mspace width="0.222em"></mspace><mi>v</mi><mo>≥</mo><mn>2</mn><mo stretchy="false" form="postfix">}</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
-V(w,v)=100p\,\mathbf{1}\{w\ge2,\ v\ge2\}.
-</annotation></semantics></math></p>
+<p>明天来单且装得下时，接单赚 100 元，拒绝赚 0 元。其余情形收入都为零。因此 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mo stretchy="false" form="prefix">(</mo><mi>w</mi><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>100</mn><mi>p</mi><mspace width="0.167em"></mspace><mn mathvariant="bold">𝟏</mn><mo stretchy="false" form="prefix">{</mo><mi>w</mi><mo>≥</mo><mn>2</mn><mo>,</mo><mspace width="0.222em"></mspace><mi>v</mi><mo>≥</mo><mn>2</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">V(w,v)=100p\,\mathbf{1}\{w\ge2,\ v\ge2\}</annotation></semantics></math>。指示函数只有在两种资源都足够时才取 1。</p>
 <div class="tablewrap"><table>
 <thead>
 <tr>
@@ -4128,13 +4125,12 @@ V(w,v)=100p\,\mathbf{1}\{w\ge2,\ v\ge2\}.
 <summary>核对计价方法</summary>
 
 <p>从满容量出发，任意一种资源减少一单位都会失去明天的整票订单。两个单项报价各为 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100</mn><mi>p</mi></mrow><annotation encoding="application/x-tex">100p</annotation></semantics></math>，相加得到 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>200</mn><mi>p</mi></mrow><annotation encoding="application/x-tex">200p</annotation></semantics></math>。明天最多只有一票货，整票损失只有 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100</mn><mi>p</mi></mrow><annotation encoding="application/x-tex">100p</annotation></semantics></math>。把同一笔损失计入两次就导致了误差。</p>
-<p>可以逐项计算，但每一步都要从上一步的终点出发。先扣载重，再扣体积，得到</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo stretchy="false" form="prefix">[</mo><mi>V</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mo>,</mo><mn>2</mn><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mi>V</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">]</mo><mo>+</mo><mo stretchy="false" form="prefix">[</mo><mi>V</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mi>V</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">]</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>100</mn><mi>p</mi><mo>+</mo><mn>0</mn><mo>=</mo><mn>100</mn><mi>p</mi><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">
-\begin{aligned}
-&amp;[V(2,2)-V(1,2)]+[V(1,2)-V(1,1)]\\
-&amp;=100p+0=100p.
-\end{aligned}
-</annotation></semantics></math></p>
+<p>可以逐项计算，但每一步都要从上一步的终点出发。</p>
+<ol type="1">
+<li>先扣载重，损失 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mo>,</mo><mn>2</mn><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mi>V</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>100</mn><mi>p</mi></mrow><annotation encoding="application/x-tex">V(2,2)-V(1,2)=100p</annotation></semantics></math>。</li>
+<li>再扣体积，损失 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mi>V</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">V(1,2)-V(1,1)=0</annotation></semantics></math>。</li>
+</ol>
+<p>两步合计 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100</mn><mi>p</mi><mo>+</mo><mn>0</mn><mo>=</mo><mn>100</mn><mi>p</mi></mrow><annotation encoding="application/x-tex">100p+0=100p</annotation></semantics></math>，与联合机会成本相同。</p>
 <p>反过来先扣体积，中间状态换成 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(2,1)</annotation></semantics></math>，仍是第一步损失 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100</mn><mi>p</mi></mrow><annotation encoding="application/x-tex">100p</annotation></semantics></math>，第二步损失 0。中间项总会抵消，所以对任意价值表，两条路径的合计都等于起点和终点之差。各项分摊金额却可能随顺序变化。</p>
 </details>
 

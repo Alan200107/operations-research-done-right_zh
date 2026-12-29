@@ -20,7 +20,7 @@ def require(ok, message):
 
 def links(name, text):
     count = 0
-    for href in re.findall(r"\[[^\]\n]*\]\(([^)\n]*)\)", text):
+    for label, href in re.findall(r"\[([^\[\]\n]*)\]\(([^)\n]*)\)", text):
         url = urlsplit(href)
         if url.scheme in ("https", "http"):
             require(url.hostname, f"{name} 外部链接格式有误 {href}")
@@ -30,6 +30,12 @@ def links(name, text):
         require(href and not url.scheme and not url.netloc
                 and target.is_relative_to(ROOT) and target.is_file(),
                 f"{name} 本地链接失效 {href}")
+        chapter_ref = re.fullmatch(r"第 (\d\d) 章", label)
+        project_ref = re.fullmatch(r"项目 ([ABC])", label)
+        if chapter_ref:
+            require(target == ROOT / "chapters" / (chapter_ref[1]+".md"), f"{name} {label} 指向了 {href}")
+        if project_ref:
+            require(target == ROOT / "projects" / (project_ref[1]+".md"), f"{name} {label} 指向了 {href}")
         if url.fragment and target.suffix == ".md":
             other = target.read_text(encoding="utf-8")
             anchors = re.findall(r'<a id="([^"]+)"', other)
@@ -196,6 +202,10 @@ def main():
     for path in files:
         name = path.relative_to(ROOT).as_posix()
         raw = path.read_text(encoding="utf-8")
+        for answer in re.findall(r"<details>([\s\S]*?)</details>", raw):
+            require("```math" not in answer and "$$" not in answer,
+                    f"{name} GitHub 折叠区内请使用行内公式")
+        require(not re.search(r"[，。、]\$(?=[^\s$])", raw), f"{name} 行内公式前需要空格")
         for block in FENCE.finditer(raw):
             if block[2].lower() in ("py", "python", "python3"):
                 line = raw.count("\n", 0, block.start()) + 1
