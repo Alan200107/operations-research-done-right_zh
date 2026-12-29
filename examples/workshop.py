@@ -5,21 +5,82 @@ from itertools import permutations
 from pathlib import Path
 
 NOW = 2  # 每格半小时，机台和治具占用区间为 [开始, 结束)
+NUMBERS = ("duration", "fixture", "release", "due", "weight")
+FIELDS = ("job", "operation", "machine", *NUMBERS)
+SOURCE = Path(__file__).with_name("workshop.csv")
+
+
+def read_csv(path):
+    """保留所有行，先查重复表头和错列，避免 DictReader 静默覆盖数据。"""
+    with Path(path).open(encoding="utf-8-sig", newline="") as f:
+        reader = csv.reader(f)
+        fields = next(reader, [])
+        if not fields or len(set(fields)) != len(fields):
+            raise ValueError(f"{path} 表头为空或重复")
+        return [dict(zip(fields, row, strict=True)) for row in reader if row]
+
+
+def integer(value, field):
+    if type(value) is int or (isinstance(value, str) and value.isdecimal()):
+        return int(value)
+    raise ValueError(f"{field} 应为整数，收到 {value!r}")
+
+
+def validate(tasks):
+    """也检查读入后直接修改的参数，避免错误键或工时改变前序关系。"""
+    for op, row in tasks.items():
+        if (set(row) != set(FIELDS) or row["operation"] not in ("1", "2")
+                or op != row["job"] + row["operation"]):
+            raise ValueError(f"{op} 工序字段或编号有误")
+        if row["machine"] not in ("M1", "M2", "M3"):
+            raise ValueError(f"{op} 未知机台")
+        if any(type(row[k]) is not int or row[k] < 0 for k in NUMBERS):
+            raise ValueError(f"{op} 参数须为非负整数")
+        if row["duration"] == 0 or row["fixture"] > 1:
+            raise ValueError(f"{op} 工时须为正，治具用量须为 0 或 1")
+    if "D2" in tasks and "D1" not in tasks:
+        raise ValueError("缺少前序 D1")
+
+
+def source_rows(path=SOURCE):
+    """项目 A 完整工艺表，不按情景过滤。"""
+    rows = read_csv(path)
+    if not rows or set(rows[0]) != set(FIELDS):
+        raise ValueError("工单表缺少数据或字段有误")
+    raw = {}
+    for row in rows:
+        op = row["job"] + row["operation"]
+        if op in raw:
+            raise ValueError(f"重复工序 {op}")
+        for col in NUMBERS:
+            row[col] = integer(row[col], f"{op} {col}")
+        raw[op] = row
+    expected = {j + k for j in "ABCD" for k in "12"}
+    if raw.keys() != expected:
+        raise ValueError(f"缺失 {expected - raw.keys()}，多余 {raw.keys() - expected}")
+    validate(raw)
+    for j in "ABCD":
+        if any(raw[j+"1"][k] != raw[j+"2"][k] for k in ("release", "due", "weight")):
+            raise ValueError(f"{j} 两道工序的释放时刻、交期或权重不一致")
+    history = [raw[j+"1"] for j in "ABC"]
+    if (any(r["duration"] != NOW or r["release"] for r in history)
+            or len({r["machine"] for r in history}) != 3
+            or sum(r["fixture"] for r in history) > 1):
+        raise ValueError("A1、B1、C1 无法在 [0,2) 同时完成")
+    return rows
 
 
 def read_tasks(rush):
+    # 仅保留重排起点以后待处理的工序，按编号排序以消除原表行序的影响。
     tasks = {}
-    with Path(__file__).with_name("workshop.csv").open(encoding="utf-8", newline="") as f:
-        for row in csv.DictReader(f):
-            job, step = row["job"], row["operation"]
-            if job == "D" and not rush:
+    for row in source_rows():
+        if row["job"] == "D":
+            if not rush:
                 continue
-            if job != "D" and step == "1":  # A1、B1、C1 已在时刻 2 完工
-                continue
-            for col in ("duration", "fixture", "release", "due", "weight"):
-                row[col] = int(row[col])
-            tasks[job + step] = row
-    return tasks
+        elif row["operation"] == "1":
+            continue
+        tasks[row["job"] + row["operation"]] = row
+    return dict(sorted(tasks.items()))
 
 
 def earliest(op, plan, tasks, outage):
@@ -42,29 +103,31 @@ def earliest(op, plan, tasks, outage):
 
 def edd(tasks, outage):
     """每个时刻按交期、工单字母扫描，受阻就跳过，允许多道工序同时开工。"""
+    validate(tasks)
     order = sorted(tasks, key=lambda op: (tasks[op]["due"], op))
     plan = {}
-    t = NOW
     while len(plan) < len(tasks):
-        for op in order:
-            if op in plan:
-                continue
-            start = earliest(op, plan, tasks, outage)
-            if start is not None and start <= t:
-                plan[op] = (t, t + tasks[op]["duration"])
-        t += 1
+        # 跳过无人能开工的空档。并列时 min 保留交期排序中的第一项。
+        starts = [(op, earliest(op, plan, tasks, outage)) for op in order if op not in plan]
+        ready = [(op, t) for op, t in starts if t is not None]
+        if not ready:
+            raise ValueError("剩余工序都在等待前序，无法继续排程")
+        op, t = min(ready, key=lambda pair: pair[1])
+        plan[op] = (t, t + tasks[op]["duration"])
     return plan
 
 
 def cost(plan, tasks):
-    assert plan.keys() == tasks.keys()
+    if plan.keys() != tasks.keys():
+        raise ValueError("排程与待排工序不一致")
     return sum(r["weight"] * max(0, plan[op][1] - r["due"])
                for op, r in tasks.items() if r["operation"] == "2")
 
 
 def candidates(tasks, outage):
     # 固定冲突顺序后，尽早开工不会增加拖期。本例最多枚举 5! 种顺序。
-    for order in permutations(tasks):
+    validate(tasks)
+    for order in permutations(sorted(tasks)):
         plan = {}
         for op in order:
             start = earliest(op, plan, tasks, outage)

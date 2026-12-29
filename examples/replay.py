@@ -4,19 +4,20 @@ import csv
 from itertools import combinations
 from pathlib import Path
 
-from schedule import solve
-from workshop import edd, read_tasks
+if __package__:
+    from .schedule import solve
+    from .workshop import edd, read_tasks, read_csv, source_rows, integer
+else:
+    from schedule import solve
+    from workshop import edd, read_tasks, read_csv, source_rows, integer
 
-
-def read_csv(path):
-    with path.open(encoding="utf-8", newline="") as f:
-        return list(csv.DictReader(f))
+FIELDS = ("job", "operation", "machine", "start", "end")
 
 
 def export(path, tasks, plan):
     with path.open("w", encoding="utf-8", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["job", "operation", "machine", "start", "end"])
+        writer.writerow(FIELDS)
         for op, (start, end) in sorted(plan.items()):
             t = tasks[op]
             writer.writerow([t["job"], t["operation"], t["machine"], start, end])
@@ -25,6 +26,8 @@ def export(path, tasks, plan):
 def index(rows):
     table = {}
     for r in rows:
+        if not {"job", "operation"} <= r.keys():
+            raise ValueError("缺少工单号或工序号")
         key = (r["job"], r["operation"])
         if key in table:
             raise ValueError(f"重复工序 {key}")
@@ -34,7 +37,7 @@ def index(rows):
 
 def verify(rows, outage, rush):
     """独立读取工艺路线，用区间两两相交判定冲突，全部合格后才计分。"""
-    source = index(read_csv(Path(__file__).with_name("workshop.csv")))
+    source = index(source_rows())
     jobs = "ABCD" if rush else "ABC"
     required = {(j, k) for j in jobs for k in "12"}
     if required - source.keys():
@@ -50,18 +53,21 @@ def verify(rows, outage, rush):
     for key, row in plan.items():
         task = source[key]
         name = "".join(key)
+        if row.keys() != set(FIELDS):
+            raise ValueError(f"{name} 排程字段有误")
         machine = row["machine"]
-        start, end = int(row["start"]), int(row["end"])
+        start = integer(row["start"], name + " start")
+        end = integer(row["end"], name + " end")
         if machine != task["machine"]:
             raise ValueError(f"{name} 机台错误")
-        if start < max(2, int(task["release"])):
+        if start < max(2, task["release"]):
             raise ValueError(f"{name} 开工过早")
-        if end <= start or end - start != int(task["duration"]):
+        if end <= start or end - start != task["duration"]:
             raise ValueError(f"{name} 工时错误")
         ends[key] = end
         block = (start, end, name)
         usage.setdefault(machine, []).append(block)
-        if int(task["fixture"]):
+        if task["fixture"]:
             usage.setdefault("治具", []).append(block)
 
     for job in jobs:
@@ -76,15 +82,18 @@ def verify(rows, outage, rush):
     total = 0
     for job in jobs:
         last = source[job, "2"]
-        late = max(0, ends[job, "2"] - int(last["due"]))
-        total += int(last["weight"]) * late
+        late = max(0, ends[job, "2"] - last["due"])
+        total += last["weight"] * late
     return total
 
 
 def reject_change(path, job, earlier, outage, reason):
     # 在内存副本中平移一段，保留原始 CSV。
     rows = read_csv(path)
-    row = next(r for r in rows if r["job"] == job and r["operation"] == "2")
+    verify(rows, outage, rush=False)
+    row = index(rows).get((job, "2"))
+    if row is None:
+        raise ValueError(f"没有可供修改的 {job}2")
     for key in ("start", "end"):
         row[key] = str(int(row[key]) - earlier)
     try:

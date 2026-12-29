@@ -10,37 +10,81 @@
   };
   const lessons = all(".lesson");
   const pages = all("main > .page");
+  if (location.protocol === "file:") $("#single").hidden = true;
   const key = "operations-research-zh-v1";
-  const fresh = () => ({version:1, night:false, last:"", units:{}});
+  const fresh = () => ({
+    version:1, night:false, last:"",
+    units: Object.fromEntries(lessons.map(p => [p.id, {
+      note:"", minutes:null, done:false, answers:["","",""]
+    }]))
+  });
+
   function parse(raw) {
     const data = JSON.parse(raw);
-    if (data?.version !== 1 || !data.units || typeof data.units !== "object") throw Error();
-    const clean = fresh();
-    clean.night = data.night === true;
-    clean.last = lessons.some(p => p.id === data.last) ? data.last : "";
-    for (const p of lessons) {
-      const r = data.units[p.id];
-      clean.units[p.id] = {
-        note: typeof r?.note === "string" ? r.note : "",
-        minutes: Number.isInteger(r?.minutes) && r.minutes >= 0 && r.minutes <= 99999 ? r.minutes : null,
-        done: r?.done === true,
-        answers: [0,1,2].map(i => ["对","错"].includes(r?.answers?.[i]) ? r.answers[i] : "")
-      };
+    const ids = lessons.map(p => p.id);
+    if (data?.version !== 1 || typeof data.night !== "boolean" ||
+        !(data.last === "" || ids.includes(data.last)) ||
+        !data.units || Array.isArray(data.units) || Object.keys(data.units).length !== ids.length) {
+      throw Error("未知的备份格式");
     }
-    return clean;
+    for (const id of ids) {
+      const r = data.units[id];
+      if (typeof r?.note !== "string" || typeof r.done !== "boolean" ||
+          !(r.minutes === null || (Number.isInteger(r.minutes) && r.minutes >= 0 && r.minutes <= 99999)) ||
+          !Array.isArray(r.answers) || r.answers.length !== 3 ||
+          !r.answers.every(v => ["", "对", "错"].includes(v))) throw Error("单元数据不完整");
+    }
+    return data;
   }
-  let state;
-  try { state = parse(localStorage.getItem(key) || JSON.stringify(fresh())); }
-  catch { state = parse(JSON.stringify(fresh())); $("#warning").hidden = false; }
-  function save() {
-    try { localStorage.setItem(key, JSON.stringify(state)); }
-    catch { $("#warning").hidden = false; }
+
+  let state = fresh(), saved = null, memoryOnly = false;
+  const redraw = [];
+  function sync() {
+    if (memoryOnly) return false;
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw === saved) return false;
+      state = raw === null ? fresh() : parse(raw);
+      saved = raw;
+      return true;
+    } catch {
+      // 保留原记录，避免以空白数据覆盖损坏或暂时不可读的存档。
+      memoryOnly = true;
+      $("#warning").hidden = false;
+      return false;
+    }
   }
+  function updateView() {
+    redraw.forEach(fn => fn());
+    theme(); refresh();
+    if (!$("#record").hidden) notebook();
+  }
+  function change(edit, quiet = false) {
+    // 只把本次操作应用到最新快照，避免标签页之间整本覆盖。
+    const changed = sync();
+    edit(state);
+    if (!memoryOnly) {
+      try {
+        const raw = JSON.stringify(state);
+        if (raw !== saved) localStorage.setItem(key,raw);
+        saved = raw;
+      } catch {
+        memoryOnly = true;
+        $("#warning").hidden = false;
+      }
+    }
+    if (!quiet || changed) updateView();
+  }
+  sync();
+  window.addEventListener("storage", e => {
+    if ((e.key === key || e.key === null) && sync()) updateView();
+  });
+  window.addEventListener("pageshow", () => {if (sync()) updateView();});
   function theme() {
     document.documentElement.toggleAttribute("data-night", state.night);
     $("#theme").textContent = state.night ? "日间" : "夜间";
   }
-  $("#theme").onclick = () => {state.night = !state.night; theme(); save();};
+  $("#theme").onclick = () => change(s => {s.night = !s.night;});
   theme();
   function refresh() {
     let count=0, total=0, estimated=0, attempted=0, correct=0;
@@ -60,10 +104,8 @@
     $("#stats").textContent = "已完成 " + count + " / 23 个单元，判断题答对 " + correct + " / " +
       attempted + " 道已答题。已填用时共 " + total + " 分钟。按已完成单元的记录和其他单元的预算估算，全书约需 " +
       (10 + estimated/60).toFixed(1) + " 小时。";
-    if (state.last) {
-      $("#start").href = "#" + state.last;
-      $("#start").textContent = "继续阅读 " + state.last.slice(1) + " →";
-    }
+    $("#start").href = "#" + (state.last || "c01");
+    $("#start").textContent = state.last ? "继续阅读 " + state.last.slice(1) + " →" : "开始阅读 →";
   }
   function notebook() {
     const entries = $("#entries");
@@ -79,16 +121,41 @@
     }
   }
   for (const p of lessons) {
-    const r = state.units[p.id];
     const note = $("textarea",p), done = $('input[type="checkbox"]',p), mins = $('input[type="number"]',p);
-    note.value = r.note;
-    mins.value = r.minutes ?? "";
-    done.checked = r.done;
-    note.oninput = () => {r.note = note.value; save();};
-    mins.oninput = () => {if (mins.validity.valid) {
-      r.minutes = mins.value === "" ? null : Number(mins.value); refresh(); save();
-    }};
-    done.onchange = () => {r.done = done.checked; refresh(); save();};
+    const readUnit = () => state.units[p.id];
+    const editUnit = (fn, quiet) => change(s => fn(s.units[p.id]), quiet);
+    const error = el("small","用时需为 0 至 99999 的整数分钟，未保存这次输入。","invalid");
+    error.id = p.id + "-invalid";
+    error.hidden = true;
+    error.setAttribute("role","alert");
+    mins.setAttribute("aria-describedby",error.id);
+    $(".journal",p).append(error);
+    redraw.push(() => {
+      const r = readUnit();
+      if (note.value !== r.note) note.value = r.note;
+      if (document.activeElement !== mins) mins.value = r.minutes ?? "";
+      done.checked = r.done;
+    });
+    note.oninput = () => {
+      const value = note.value;
+      editUnit(r => {r.note = value;}, true);
+    };
+    mins.oninput = () => {
+      error.hidden = mins.validity.valid;
+      mins.setAttribute("aria-invalid",String(!mins.validity.valid));
+      if (!mins.validity.valid) return;
+      const value = mins.value === "" ? null : Number(mins.value);
+      editUnit(r => {r.minutes = value;});
+    };
+    mins.onblur = () => {
+      mins.value = readUnit().minutes ?? "";
+      mins.removeAttribute("aria-invalid");
+    };
+    mins.onfocus = () => {error.hidden = true;};
+    done.onchange = () => {
+      const value = done.checked;
+      editUnit(r => {r.done = value;});
+    };
     const list = $(".quiz",p);
     if (!list) continue;
     const keys = all("ol > li",list.nextElementSibling).map(li => li.textContent.trim()[0]);
@@ -98,19 +165,20 @@
       out.setAttribute("aria-live","polite");
       const choices = ["对","错"].map(value => {
         const button = el("button",value);
-        button.onclick = () => {r.answers[i] = r.answers[i] === value ? "" : value; mark(); refresh(); save();};
+        button.onclick = () => editUnit(r => {r.answers[i] = r.answers[i] === value ? "" : value;});
         return button;
       });
       function mark() {
-        const selected = r.answers[i];
+        const selected = readUnit().answers[i];
         choices.forEach(b => b.setAttribute("aria-pressed", String(b.textContent === selected)));
         out.textContent = !selected ? "" : selected === keys[i] ? "正确" : "再想一想";
         out.classList.toggle("pass",selected === keys[i]);
       }
-      wrap.append(...choices, out); li.append(wrap); mark();
+      wrap.append(...choices, out); li.append(wrap); redraw.push(mark);
     });
   }
   $("#save").onclick = () => {
+    if (sync()) updateView();
     const file = new Blob([JSON.stringify(state,null,2)], {type:"application/json"});
     const a = el("a"); a.href = URL.createObjectURL(file); a.download = "or-notebook.json";
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href),2000);
@@ -123,8 +191,14 @@
     try {
       const next = parse(await file.text());
       if (!confirm("用这份备份替换浏览器里的学习记录？")) return;
-      localStorage.setItem(key, JSON.stringify(next)); location.reload();
-    } catch { $("#notice").textContent = "导入失败。请检查文件格式或浏览器的本地存储权限。"; }
+      const raw = JSON.stringify(next);
+      localStorage.setItem(key, raw);
+      saved = raw; state = next; memoryOnly = false;
+      $("#warning").hidden = true;
+      all(".invalid").forEach(box => {box.hidden=true;});
+      updateView();
+      $("#notice").textContent = "已导入 23 个单元的记录。";
+    } catch { $("#notice").textContent = "导入失败，已有记录未替换。请检查备份格式和浏览器的本地存储权限。"; }
   };
   for (const pre of all("pre.python,pre.sh")) {
     const copy = el("button","复制代码","copy");
@@ -183,7 +257,11 @@
     draw(options[2]);
   }
   const side=$("#side");
-  const index=lessons.map(p => [$('#side a[href="#'+p.id+'"]'),p.textContent.toLowerCase()]);
+  const index=lessons.map(p => {
+    const source = p.cloneNode(true);
+    all("footer,.journal,.sub,.picks,.copy,annotation",source).forEach(n => n.remove());
+    return [$('#side a[href="#'+p.id+'"]'), source.textContent.toLowerCase()];
+  });
   $("#search").oninput = e => {
     const q=e.target.value.trim().toLowerCase();
     let n=0;
@@ -198,6 +276,10 @@
   $("#menu").onclick=()=>menu(!side.classList.contains("show"));
   document.addEventListener("keydown",e=>{if(e.key==="Escape")menu(false);});
   document.addEventListener("click",e=>{
+    if (e.target.closest("#side a") && $("#search").value) {
+      $("#search").value="";
+      $("#search").dispatchEvent(new Event("input"));
+    }
     if (!e.target.closest("#menu") && (!e.target.closest("#side") || e.target.closest("a"))) menu(false);
   });
   function go() {
@@ -209,7 +291,7 @@
       else a.removeAttribute("aria-current");
     });
     if (page.classList.contains("lesson")) {
-      state.last=page.id; save(); refresh();
+      change(s => {s.last=page.id;});
     }
     if (page.id==="record") notebook();
     document.title=(page.dataset.name ? page.dataset.name+" · " : "")+"运筹优化的数学原理与求职实战";
@@ -223,5 +305,5 @@
   }
   document.documentElement.classList.add("ready");
   window.addEventListener("hashchange",go);
-  refresh(); go();
+  updateView(); go();
 })();

@@ -42,6 +42,9 @@ def resolve(match):
 
 
 def render(source, page_id):
+    # GitHub 用反引号保护易被 Markdown 误读的符号。交给 Pandoc 前恢复为 TeX。
+    source = re.sub(r'^```math\n([\s\S]*?)\n```$', r'$$\n\1\n$$', source, flags=re.M)
+    source = re.sub(r'\$`([^`\n]+)`\$', r'$\1$', source)
     result = subprocess.run([
         "pandoc", "-f", "gfm+tex_math_dollars", "-t", "html5", "--mathml",
         "--syntax-highlighting=none", "--wrap=none", "--fail-if-warnings"
@@ -49,6 +52,9 @@ def render(source, page_id):
     if result.returncode:
         raise RuntimeError(page_id + " " + result.stderr)
     html = re.sub('href="([^"]+)"', resolve, result.stdout)
+    expected = len(re.findall(r'\$\$[\s\S]*?\$\$|\$[^\n$]+\$', source))
+    if html.count("<math ") != expected:
+        raise ValueError(f"{page_id} 有公式未渲染")
     numbers = iter(range(1, 200))
     html = re.sub(r'(<h[123]) id="[^"]*"', lambda m: f'{m[1]} id="{page_id}-s{next(numbers)}"', html)
     html = html.replace("<table", '<div class="tablewrap"><table').replace("</table>", "</table></div>")
@@ -73,7 +79,6 @@ def article(file, idx):
     body = head + f'<nav class="sub">{toc}</nav><h2 ' + rest
     if part == "第":
         assert len(sub) == 7, file.name
-        body = body.replace('<summary>核对判断', '<summary>核对判断', 1)
         body = re.sub(r'(先做判断</h2>\s*)<ol[^>]*>', r'\1<ol class="quiz">', body, count=1)
         assert '<ol class="quiz">' in body
         if file.stem in {"04", "08", "16", "17", "18"}:
@@ -82,7 +87,7 @@ def article(file, idx):
         body = body.replace('<summary>核对四组成本和治具时间线</summary>',
                             '<summary>核对四组成本和治具时间线</summary><div class="gantt" hidden></div>')
     prev = f'<a href="#c{PAGES[idx-1].stem}">← {NAMES[idx-1]}</a>' if idx else '<a href="#setup">← 准备环境</a>'
-    after = f'<a href="#c{PAGES[idx+1].stem}">{NAMES[idx+1]} →</a>' if idx < 22 else '<a href="#home">返回目录 ↑</a>'
+    after = f'<a href="#c{PAGES[idx+1].stem}">{NAMES[idx+1]} →</a>' if idx + 1 < len(PAGES) else '<a class="js" href="#record">查看学习记录 →</a>'
     return f"""<article class="page lesson" id="{ident}" data-hours="{hours}" data-name="{escape(name)}">
     {body}
     <section class="journal js">

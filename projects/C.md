@@ -67,6 +67,9 @@ def replay(rule, durations):
 
     waits = {row[0]: row[4] for row in log}
     assert len(waits) == len(log) == len(jobs)
+    assert set(waits) == {name for name, _, _ in jobs}
+    assert all(end - start == durations[name] >= 1
+               for name, _, start, end, _, _ in log)
     assert all(row[4] >= 0 for row in log)
     assert all(a[3] <= b[2] for a, b in zip(log, log[1:]))
     n = len(log)
@@ -108,7 +111,7 @@ replay("Guard", dict(actual, A=6))
 
 只有第一、三条满足 L 的等待限制。推荐第三条，达标数从 2 增至 3。第二条虽然平均等待最低，却让 L 晚开工 1 秒。三条规则都无空闲，总服务量相同，故吞吐均为 $5/10=0.5$。
 
-当 A 实际耗时变为 6，时刻 2 仍应选预计更短的 A。若此时改选 L，应检查调度器是否偷看了实际耗时。L 在时刻 4 达到保护阈值时无法打断 A，要等到时刻 8 才能开工，累计等待 7 秒。若要承诺硬上限，还需评估服务时间上界、预留容量或抢占机制。
+当 A 实际耗时变为 6，保护规则在时刻 2 仍应选预计更短的 A。若此时改选 L，应检查调度器是否偷看了实际耗时。L 在时刻 4 达到保护阈值时无法打断 A，要等到时刻 8 才能开工，累计等待 7 秒。此时顺序为 XALBC，平均等待 $27/5=5.4$ 秒，仅 X 和 A 的首词达标，吞吐降至每秒 $5/15=1/3$ 个请求。若要承诺硬上限，还需评估服务时间上界、预留容量或抢占机制。
 
 结论只涉及这份日志和这三种策略。真实 GPU 服务可能同时处理多个请求，动态组批会改变实际耗时，首词生成耗时也未必恒为一秒。上线前应按实际调度粒度重做时间线，并用多组相同到达日志配对回放。
 

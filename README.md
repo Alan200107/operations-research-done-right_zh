@@ -1,6 +1,6 @@
 # 运筹优化的数学原理与求职实战
 
-**[在线阅读](https://alan200107.github.io/operations-research-done-right_zh/)** · [从第 01 章开始](https://alan200107.github.io/operations-research-done-right_zh/#c01) · [下载全书与代码](https://github.com/Alan200107/operations-research-done-right_zh/archive/refs/heads/main.zip) · [单文件阅读版](https://raw.githubusercontent.com/Alan200107/operations-research-done-right_zh/main/index.html) · [车间项目](projects/A.md) · [航空货运](projects/B.md) · [推理调度](projects/C.md)
+**[在线阅读](https://alan200107.github.io/operations-research-done-right_zh/)** · [从第 01 章开始](https://alan200107.github.io/operations-research-done-right_zh/#c01) · [下载全书与代码](https://github.com/Alan200107/operations-research-done-right_zh/archive/refs/heads/main.zip) · [单文件与示例下载](https://alan200107.github.io/operations-research-done-right_zh/#download) · [车间项目](projects/A.md) · [航空货运](projects/B.md) · [推理调度](projects/C.md)
 
 两张工单争一台机器，按顺序挑便宜的机台要花 101 元，换个顺序只花 4 元。怎样证明 4 元已经是最低成本？如果两张工单还要抢同一套治具，原来的证明哪里会失效？
 
@@ -12,7 +12,7 @@
 
 **全书预计 78 小时。** 环境和数据 2 小时，20 章正文与练习 52 小时，3 个完整项目 16 小时，排错与复核预留 8 小时。章内用时包含读例解、运行代码、做题和核对答案。项目用时包含修改示例、分析结果和整理报告。资料索引只用于查证，两个阅读版本收录同一套内容。
 
-在线版可直接使用交互算例、答题和笔记功能。下方目录中的章名链接到 GitHub 正文。离线阅读请解压全书，在现代浏览器中打开 `index.html`。也可以将单文件阅读版另存为 HTML。公式、目录、题目、示例文件都已内嵌，答题和笔记留在当前浏览器。更换设备或移动文件前可导出学习记录。
+在线版可直接使用交互算例、答题和笔记功能。下方目录中的章名链接到 GitHub 正文。离线阅读可直接下载单文件阅读版，也可解压全书，在现代浏览器中打开 `index.html`。公式、目录、题目和示例文件都已内嵌。学习记录保存在当前浏览器，在线与离线版之间可通过「学习记录」导出和导入备份。导入会替换当前记录。
 
 ## 准备环境　·　2 小时
 
@@ -99,7 +99,7 @@ Windows 可用 `py -3.12 -m venv .venv` 创建环境，在 PowerShell 中运行 
 | 工时和固定费 | [linear.py](examples/linear.py) | 对照紧约束和宽松约束下的界 |
 | 治具数量 | [08.py](examples/08.py) | 用精确分数核对松弛与整数指派 |
 | 车间基线 | [workshop.py](examples/workshop.py) | 最早交期与小规模穷举 |
-| 共享资源 | [schedule.py](examples/schedule.py) | 用 CP-SAT 求解，逐格查冲突 |
+| 共享资源 | [schedule.py](examples/schedule.py) | 用 CP-SAT 求解，复核工序和资源冲突 |
 | 导出与回放 | [replay.py](examples/replay.py) | 读回八份 CSV，注入两次冲突，模拟一次超时 |
 
 预留的 8 小时用于回到自己出错的题。若程序与手算不符，先核对单位、变量顺序和目标方向，再用最小实例检查遗漏的约束。若两种算法给出不同排法，先比较可行性和成本。若离线效果很好，回头排查是否提前读到了现场还不可见的消息。
@@ -117,3 +117,5 @@ Windows 可用 `py -3.12 -m venv .venv` 创建环境，在 PowerShell 中运行 
 ## 维护阅读版
 
 正文保存在 `chapters/` 与 `projects/`。阅读和运行例题无需构建。修改 Markdown 后，维护者可在已安装 Pandoc 3.10.1 的环境中执行 `python reader/build.py` 重新生成 `index.html`，用 `python reader/check.py` 检查链接、题目数量、学时和可运行示例。
+
+如需回归测试阅读界面，在已安装 Node.js、Playwright 和 Chromium 的环境中运行 `node reader/check_browser.cjs`。在命令末尾加上在线版网址可复测部署结果。测试会用独立浏览器环境检查目录与小节的落点、移动排版、答题、备份和下载内容，不会读取个人浏览器里的学习记录。

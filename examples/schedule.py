@@ -1,14 +1,23 @@
 """第 14、19、20 章与项目 A。运行 python examples/schedule.py。"""
 from ortools.sat.python import cp_model
-from workshop import NOW, read_tasks, edd, timeline, cost, candidates
+if __package__:
+    from .workshop import NOW, read_tasks, edd, timeline, cost, candidates, validate
+else:
+    from workshop import NOW, read_tasks, edd, timeline, cost, candidates, validate
 
 
 def solve(tasks, outage):
+    validate(tasks)
     model = cp_model.CpModel()
-    # 即使等到停机结束再逐道串行加工，也可在这个界内完工。
-    horizon = 6 + sum(t["duration"] for t in tasks.values())
+    # 即使等到停机结束、工序全部释放，再逐道串行加工，也可在这个界内完工。
+    latest = max([6] + [t["release"] for t in tasks.values()])
+    horizon = latest + sum(t["duration"] for t in tasks.values())
+    max_cost = horizon * sum(t["weight"] for t in tasks.values() if t["operation"] == "2")
+    if (horizon > cp_model.INT_MAX // 2 or max_cost > cp_model.INT_MAX
+            or any(t["due"] > cp_model.INT_MAX for t in tasks.values())):
+        raise ValueError("时间或费用超出 CP-SAT 整数范围，请检查单位")
     start, end, resources, terms = {}, {}, {}, []
-    for op, t in tasks.items():
+    for op, t in sorted(tasks.items()):
         start[op] = model.new_int_var(max(NOW, t["release"]), horizon, "s" + op)
         end[op] = model.new_int_var(NOW, horizon, "e" + op)
         interval = model.new_interval_var(start[op], t["duration"], end[op], op)
@@ -20,35 +29,48 @@ def solve(tasks, outage):
             model.add_max_equality(late, [0, end[op] - t["due"]])
             terms.append(t["weight"] * late)
 
-    for op in tasks:
-        if op.endswith("2") and op[0] + "1" in tasks:
-            model.add(start[op] >= end[op[0] + "1"])
+    for op, t in sorted(tasks.items()):
+        prev = t["job"] + "1"
+        if t["operation"] == "2" and prev in tasks:
+            model.add(start[op] >= end[prev])
     if outage:
-        resources["M2"].append(model.new_fixed_size_interval_var(2, 4, "outage"))
+        resources.setdefault("M2", []).append(model.new_fixed_size_interval_var(2, 4, "outage"))
     for intervals in resources.values():
         model.add_no_overlap(intervals)
     model.minimize(sum(terms))
     solver = cp_model.CpSolver()
+    solver.parameters.num_search_workers = 1  # 减少并行搜索造成的并列解差异。
     status = solver.solve(model)
     if status != cp_model.OPTIMAL:
         raise RuntimeError(f"未证最优，状态为 {solver.status_name(status)}")
-    return {op: (solver.value(start[op]), solver.value(end[op])) for op in tasks}
+    return {op: (solver.value(start[op]), solver.value(end[op])) for op in start}
 
 
 def check(rows, tasks, outage):
     """直接检查排程行。只用工单和时间，不访问求解器模型。"""
-    assert len(rows) == len(tasks) and {op for op, _, _ in rows} == set(tasks)
+    validate(tasks)
+    rows = list(rows)
+    if len(rows) != len(tasks) or {op for op, _, _ in rows} != set(tasks):
+        raise AssertionError("工序遗漏、重复或编号错误")
+    if any(type(a) is not int or type(b) is not int for _, a, b in rows):
+        raise AssertionError("起止时刻须为整数")
     ends = {op: b for op, _, b in rows}
+    starts = sorted({a for _, a, _ in rows})
     occupied = set()
     for op, a, b in rows:
         r = tasks[op]
-        assert a >= max(NOW, r["release"]) and b - a == r["duration"], op
-        if r["operation"] == "2":
-            assert a >= ends.get(r["job"] + "1", NOW), op
-        for t in range(a, b):
-            assert not (outage and r["machine"] == "M2" and 2 <= t < 6), op
+        if a < max(NOW, r["release"]) or b - a != r["duration"]:
+            raise AssertionError((op, "开工时刻或工时有误"))
+        if r["operation"] == "2" and a < ends.get(r["job"] + "1", NOW):
+            raise AssertionError((op, "前序未完成"))
+        if outage and r["machine"] == "M2" and a < 6:
+            raise AssertionError((op, "停机", a))
+        # 本例逐格查。长工序只需查各段起点，重叠一定始于其中一个起点。
+        ticks = range(a, b) if b - a <= len(rows) else (t for t in starts if a <= t < b)
+        for t in ticks:
             for key in [r["machine"]] + (["fixture"] if r["fixture"] else []):
-                assert (key, t) not in occupied, (op, key, t)
+                if (key, t) in occupied:
+                    raise AssertionError((op, key, t))
                 occupied.add((key, t))
     return sum(r["weight"] * max(0, ends[k] - r["due"])
                for k, r in tasks.items() if r["operation"] == "2")

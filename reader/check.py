@@ -71,11 +71,13 @@ def catalog(docs):
     parts = re.split(r"^### 第(.)篇.*?·\s*(\d+) 小时$", readme, flags=re.M)
     require(parts[1::3] == list("一二三四五六七"), "README 应依次列出七篇")
     paths, totals = [], []
+    titles = {"README.md": "全书目录"}
     for hours, part in zip(parts[2::3], parts[3::3]):
         rows = re.findall(r"^\| \[([^]]+)\]\(([^)]+\.md)\) \|.*\| (\d+) \|$", part, re.M)
         subtotal = 0
         for label, name, amount in rows:
             paths.append(name)
+            titles[name] = label
             require(name in docs, f"目录文件缺失 {name}")
             text = docs[name]
             key, title = Path(name).stem, label.split(maxsplit=1)[-1]
@@ -91,6 +93,13 @@ def catalog(docs):
         require(subtotal == int(hours), f"第 {len(totals)+1} 篇合计 {subtotal} 小时，与目录不符")
         totals.append(subtotal)
     require(paths == CHAPTERS + PROJECTS, "目录必须按顺序列齐 20 章和项目 A、B、C")
+    for i, path in enumerate(paths):
+        # 第一页没有上一页，最后一页没有下一页，第 20 章接项目 A。
+        adjacent = paths[max(0, i-1):i] + ["README.md"] + paths[i+1:i+2]
+        expected = [(titles[name], "../" + name) for name in adjacent]
+        footer = docs[path].rpartition("\n---\n")[2]
+        actual = re.findall(r"\[([^]]+)\]\(([^)]+)\)", footer)
+        require(actual == expected, f"{path} 上一页、目录或下一页不符，应为 {expected}")
     require(sum(totals[:6]) == 52 and totals[6] == 16, f"各篇学时 {totals}")
     summary = next((s for s in readme.splitlines() if "全书预计" in s), "")
     require(re.findall(r"(\d+) 小时", summary) == ["78", "2", "52", "16", "8"]
@@ -135,7 +144,48 @@ def examples(directory):
     for name, values in expected.items():
         for value in values:
             require(value in outputs.get(name, ""), f"{name} 输出缺少 {value}")
+    # -O 下去掉普通 assert，验解仍须拒绝坏表。子进程超时可发现排程死循环。
+    run("验解边界", "-O", "-c", "import sys; from reader.check import regressions; "
+        "regressions(sys.argv[1])", directory)
     return len(scripts)
+
+
+def regressions(directory):
+    from importlib import import_module
+    from examples import replay, schedule, workshop
+
+    def reject(error, fn, *args):
+        try:
+            fn(*args)
+        except error:
+            return
+        require(False, f"{fn.__name__} 未拒绝错误输入")
+
+    fixture = import_module("examples.08")
+    require(fixture.violations([[1, 0, 0], [0, 1]], 2), "漏查不等长矩阵")
+    reject(ValueError, fixture.lp_optimum, -1)
+    directory = Path(directory)
+    raw = workshop.SOURCE.read_text(encoding="utf-8").splitlines()
+    bad = directory / "input.bad"
+    for lines in [raw + [raw[-1]], raw[:-1], [raw[0] + ",job", *raw[1:]]]:
+        bad.write_text("\n".join(lines), encoding="utf-8")
+        reject(ValueError, workshop.source_rows, bad)
+
+    # C2 最迟可从 4 开工，无需绑定 CP-SAT 选中的某一份最优解。
+    rows = replay.read_csv(directory / "normal_cp_sat.csv")
+    other = [dict(r, start=4, end=6) if r["job"] == "C" else r for r in reversed(rows)]
+    require(replay.verify(other, False, False) == 2, "行序或并列解影响计分")
+    for invalid in [rows[:-1], rows + rows[:1], [dict(rows[0], start=2.5), *rows[1:]],
+                    [dict(rows[0], machine="M1"), *rows[1:]]]:
+        reject(ValueError, replay.verify, invalid, False, False)
+    tasks = workshop.read_tasks(False)
+    conflict = [("A2", 2, 4), ("B2", 3, 6), ("C2", 2, 4)]
+    reject(AssertionError, schedule.check, conflict, tasks, False)
+    reject(ValueError, workshop.edd, {**tasks, "A2": dict(tasks["A2"], duration=0)}, False)
+    reject(ValueError, schedule.solve, {**tasks, "A2": dict(tasks["A2"], due=10**25)}, False)
+    tasks["B2"]["release"] = 10**8
+    for planner in (workshop.edd, schedule.solve):
+        require(planner(tasks, False)["B2"][0] == 10**8, "极晚释放的工序排程有误")
 
 
 def main():
@@ -158,7 +208,7 @@ def main():
             chapter(name, text)
     require(list(docs) == ["README.md", *CHAPTERS, *PROJECTS], "章节或项目文件不齐")
     catalog(docs)
-    print(f"通过　{local} 个本地链接，20 章，60 判断题、60 自测题、20 面试追问，3 个项目，78 小时")
+    print(f"通过　{local} 个本地链接，23 页导航，20 章，60 判断题、60 自测题、20 面试追问，3 个项目，78 小时")
     results = {}
     for name, line, code in blocks:
         require(code.strip(), f"{name}:{line} 空代码块")
@@ -172,7 +222,7 @@ def main():
         require(any(value in out for out in results[name]), f"{name} 实验输出缺少 {value}")
     with TemporaryDirectory() as directory:
         count = examples(Path(directory))
-    print(f"通过　{len(blocks)} 个独立 Python 代码块，{count} 个示例脚本，8 份排程与两次冲突测试")
+    print(f"通过　{len(blocks)} 个独立 Python 代码块，{count} 个示例脚本，8 份排程、两次冲突测试与验解回归测试")
 
 
 if __name__ == "__main__":

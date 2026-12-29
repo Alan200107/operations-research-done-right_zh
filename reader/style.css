@@ -112,6 +112,10 @@ pre code {font-size:14px;padding:0;background:transparent}
 textarea {display:block;width:100%;min-height:104px;margin:12px 0;resize:vertical;font-size:15px}
 .line,footer {justify-content:space-between;font-size:14px}
 .line input[type=number] {width:96px}
+.invalid {display:block;color:var(--gold);margin-top:6px}
+input[aria-invalid=true] {border-color:var(--gold)}
+#side {overscroll-behavior:contain}
+.tablewrap,pre,math[display=block] {overscroll-behavior-x:contain}
 footer {align-items:baseline;margin:28px 0;border-top:1px solid var(--line);padding-top:18px}
 footer a {max-width:42%}
 #warning {position:fixed;bottom:0;left:0;right:0;background:var(--gold);color:var(--bg);padding:4px 16px;font-size:13px;text-align:center}
