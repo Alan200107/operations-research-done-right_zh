@@ -161,7 +161,7 @@ $$
 
 ## 第四步　用相同日志回放四种策略　·　1 小时
 
-在仓库根目录执行：
+在仓库根目录运行下方命令。用 45 分钟复查派工与指标，留 15 分钟独立做一次故障注入。
 
 ```sh
 python examples/serving.py
@@ -169,7 +169,7 @@ python examples/serving.py
 
 先读 `trace`、`choose` 与 `simulate`。每次生成 400 个请求，首个在 0 到达，其余用指数间隔累加再取整。固定种子 2026，三种到达率复用相同的随机样本，只有到达时钟按比例缩放。输入长度从 8、24、48 中抽取，预计输出从 4、12、24 中抽取，真实输出再加入随机误差并限制在 1 至 32。
 
-前三条规则每次只选一个请求。SJF 按单请求预计耗时排序，预计输出为 $h$、输入为 $p$ 时，排序用 $4+\lceil p/4\rceil+3(h-1)$。Guard 的等待阈值改为 100 毫秒。第四条 Batch 使用第三步的动态组批。所有策略只读当前已到达请求的公开字段。
+前三条规则每次只选一个请求。FCFS 按到达时刻、原行号排序。SJF 按单请求预计耗时 $4+\lceil p/4\rceil+3(h-1)$ 排序， $p$ 是输入长度， $h$ 是预计输出长度，平局按 FCFS。Guard 在队首已等至少 100 毫秒时选队首，否则按 SJF。Batch 使用第三步的动态组批。
 
 **先验解。** `verify` 将同时开工的请求视为一批，检查每个编号恰好出现一次、到达先后、批大小、KV 预留及批次互斥。它还要独立复算首词与完工时刻。令 $d_i=n_i-1$，请求 $i$ 经历的每轮解码固定花 2 毫秒，批中每个请求 $j$（含自己）恰好与它共同参与 $\min(d_i,d_j)$ 轮。因此
 
@@ -177,9 +177,41 @@ $$
 e_i=f_i+2d_i+\sum_{j\text{ 同批}}\min(d_i,d_j).
 $$
 
-这一式无需重跑逐词模拟，且 $n_i=1$ 时强制 $e_i=f_i$。它能查出一张表是否符合耗时与资源约束。若要证明派工遵守 SJF 或 Guard，还需在每次开工时重建可见队列，核对当时选了谁。
+这一式无需重跑逐词模拟，且 $n_i=1$ 时强制 $e_i=f_i$。一张能执行的时间表仍可能贴错策略标签。
 
-**再计分。** `report` 先调用验解器，再逐请求算指标。分位数取各自升序样本的第 $\lceil qn\rceil$ 个值。吞吐按 $1000n/(\max_i e_i-t_0)$ 计，单位为请求/秒。默认 $t_0$ 为首个到达时刻，包含中间空闲与最后一批清空的时间。若需计入首个到达前的空闲，传入 `window_start`，须为不晚于首个到达的非负整数毫秒。
+**再审计派工。** `audit` 先做同样的验解，再按开工时刻还原决策，不调用 `simulate` 或 `choose`。上一批全部完成就应派工，无人等候才跳到下次到达。恰在派工时刻到达者也参加选择。若直接相信表中开工时间，故意晚开工就可能把未来的短请求混入候选。
+
+选择检查函数只看候选的公开字段与本批编号。单请求规则要排除更优先的候选。Batch 要核对同批成员恰为队首连续前缀，未满四个且还有候选时，下一条必须确实装不下。同批先完成的请求可以先写入日志。审计能判断行为是否符合规则，单凭一次吻合无法证明实现从未偷看真实长度。
+
+**独立练习 · 15 分钟。** 两条请求同刻到达，先手算预计工时与实际工时。下面两张表都能执行。只对调标签，指出第一次错误决策，再运行代码核对。`Row` 的四列依次为原行号、开工、首词、完成时刻。
+
+```python
+from examples.serving import Job, Row, verify, audit
+
+jobs = [Job(0, 24, 1), Job(0, 8, 2)]
+lengths = [1, 3]
+first_0 = [Row(0, 0, 10, 10), Row(1, 10, 16, 22)]
+first_1 = [Row(1, 0, 6, 12), Row(0, 12, 22, 22)]
+for rows, label in [(first_0, "SJF"), (first_1, "FCFS")]:
+    verify(jobs, lengths, rows)
+    try:
+        audit(jobs, lengths, rows, label)
+    except ValueError as error:
+        print(error)
+    else:
+        raise AssertionError("错标未被发现")
+```
+
+现在只把真实长度改为 `[1, 1]`，保持估计不变。自己重写 SJF 的两行事件并通过审计。口述为什么第一次选择应保持不变。
+
+<details>
+<summary>核对首次分歧与新时间表</summary>
+
+请求 0、1 预计分别耗时 10、9 毫秒，实际分别耗时 10、12 毫秒。时刻 0，FCFS 按原行号选 0，SJF 按估计选 1。若只比较预计输出长度，或按实际工时排序，都会错选 0。改动后 1 仍先开工，在 6 完成，随后 0 在 16 完成。两行为 `Row(1, 0, 6, 6)` 和 `Row(0, 6, 16, 16)`。
+
+</details>
+
+**最后计分。** 比较策略须在 `report` 中传入 `rule`，审计通过后才输出指标。省略标签只核对可行性。分位数取各自升序样本的第 $\lceil qn\rceil$ 个值。吞吐按 $1000n/(\max_i e_i-t_0)$ 计，单位为请求/秒。默认 $t_0$ 为首个到达时刻，包含中间空闲与最后一批清空的时间。若需计入更早的空闲，传入不晚于首个到达的非负整数毫秒 `window_start`。
 
 **改一次时钟，检查一个反例。** 先猜下面两行的哪些量相同。再检查 100 毫秒的保护阈值能否保证最长等待。
 
@@ -189,8 +221,8 @@ from examples.serving import Job, simulate, report
 for t in (0, 1000):
     jobs = [Job(t, 8, 1)]
     rows = simulate(jobs, [1], "FCFS")
-    score = report(jobs, [1], rows)
-    full = report(jobs, [1], rows, window_start=0)
+    score = report(jobs, [1], rows, rule="FCFS")
+    full = report(jobs, [1], rows, rule="FCFS", window_start=0)
     print(t, score[0], score[2], round(score[-1], 4), round(full[-1], 4))
 
 jobs = [Job(0, 48, 32), Job(1, 8, 1)]
@@ -227,7 +259,9 @@ print(rows[1].start - jobs[1].arrival)
 | 24 | Guard | 4742 | 4837 | 3 | 3 | 18.59 |
 | 24 | Batch | 545 | 654 | 5 | 5 | 23.80 |
 
-每秒 16 个请求时，相比 FCFS，SJF 把首词 P95 从 650 降到 339，却把 P99 从 782 提高到 1732。少数请求被连续推后。Batch 降低了排队造成的首词等待，但更多请求共用解码轮次，TPOT P99 升至 5。各规则在低负载下吞吐接近，主要受输入速度限制。
+每秒 16 个请求时，FCFS 与 Guard 五项指标完全相同。按派工顺序比，有 90 个位置的请求编号不同。按编号对齐，开工时间不同的有 91 个请求。汇总表无法替代策略审计。
+
+同一负载下，相比 FCFS，SJF 把首词 P95 从 650 降到 339，却把 P99 从 782 提高到 1732。少数请求被连续推后。Batch 缩短了首词等待，但更多请求共用解码轮次，TPOT P99 升至 5。
 
 </details>
 
@@ -241,7 +275,7 @@ from examples.serving import trace, simulate, report
 jobs, lengths = trace(16)
 for kv in (80, 120, 192):
     rows = simulate(jobs, lengths, "Batch", kv=kv)
-    a, b, c, d, throughput = report(jobs, lengths, rows, kv=kv)
+    a, b, c, d, throughput = report(jobs, lengths, rows, rule="Batch", kv=kv)
     print(kv, b, d, b <= 500 and d <= 4)
 ```
 

@@ -122,7 +122,7 @@ Windows 可用 `py -3.12 -m venv .venv` 创建环境，在 PowerShell 中运行 
 | 共享资源 | [schedule.py](examples/schedule.py) | 用 CP-SAT 求解，核对工序和资源冲突 |
 | 导出与回放 | [replay.py](examples/replay.py) | 读回八份 CSV，注入两次冲突，模拟一次超时 |
 | 批量排程 | [benchmark.py](examples/benchmark.py) | 先核对 8 个小例，再比较 60 条实验记录 |
-| 推理服务 | [serving.py](examples/serving.py) | 在三组负载下复查队列与四种调度策略 |
+| 推理服务 | [serving.py](examples/serving.py) | 核对事件可行性，独立审计派工，再比较四种策略 |
 
 预留的 8 小时可分成四轮，每轮 120 分钟。先复算符号与单位，再核对求解日志和不可行反例，接着从空输出目录复跑车间项目，最后复查推理仿真的时间线和结论。每轮记录一个错误、触发它的输入和修正后的证据。
 
@@ -138,7 +138,7 @@ Windows 可用 `py -3.12 -m venv .venv` 创建环境，在 PowerShell 中运行 
 
 ## 维护阅读版
 
-[R1 复核结果](reader/verification-r1.md)记录了推理吞吐的观测窗口、异常时间表、独立实作基准和移动页面验收。单独复算项目 C 可执行 `python -m reader.check_serving`。
+[R1 复核结果](reader/verification-r1.md)记录了推理吞吐的观测窗口、异常时间表、独立实作基准和移动页面验收。单独复算项目 C 的 12 行基准与 36 次错标测试，运行 `python -m reader.check_serving`。用手排日志检查策略边界，运行 `python -m reader.check_policy`。
 
 正文保存在 `chapters/` 与 `projects/`。阅读和运行例题无需构建。修改 Markdown 后，维护者可在已安装 Pandoc 3.10.1 的环境中执行 `python reader/build.py` 重新生成 `index.html`，用 `python reader/check.py` 检查链接、题目数量、学时和可运行示例。
 

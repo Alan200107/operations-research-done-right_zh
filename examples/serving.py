@@ -47,7 +47,7 @@ def choose(rule, ready, now, jobs, kv):
     if rule in ("SJF", "Guard"):
         def estimate(i):
             j = jobs[i]
-            return 4 + ceil(j.prompt / 4) + 3 * (j.estimate - 1)
+            return 4 + (j.prompt + 3)//4 + 3 * (j.estimate - 1)
         return [min(ready, key=estimate)]
     # Batch 只在批次开始时接纳队首连续请求，不等待凑批，也不越过队首。
     group = []
@@ -89,7 +89,7 @@ def simulate(jobs, lengths, rule, kv=192):
         batch = choose(rule, ready, now, {k: jobs[k] for k in ready}, kv)
         start = now
         # 预填充结束时，每个请求获得首词。随后每轮为尚未完成者各生成一词。
-        now += 4 + ceil(sum(jobs[k].prompt for k in batch) / 4)
+        now += 4 + (sum(jobs[k].prompt for k in batch) + 3)//4
         first = now
         active = batch.copy()
         generated = 1
@@ -111,6 +111,10 @@ def quantile(xs, q):
 
 def verify(jobs, lengths, rows, kv=192):
     """只核对单服务器的批次可行性和耗时模型，不调用派工器，也不证明策略选择正确。"""
+    _verified_batches(jobs, lengths, rows, kv)
+
+
+def _verified_batches(jobs, lengths, rows, kv):
     validate_inputs(jobs, lengths, kv)
     batches = {}
     seen = set()
@@ -126,7 +130,8 @@ def verify(jobs, lengths, rows, kv=192):
     if len(seen) != len(jobs):
         raise ValueError("缺单或重复计分")
     free = 0
-    for start, group in sorted(batches.items()):
+    ordered = sorted(batches.items())
+    for start, group in ordered:
         if start < free:
             raise ValueError("前一批尚未结束")
         total = sum(jobs[r.idx].prompt for r in group)
@@ -140,12 +145,69 @@ def verify(jobs, lengths, rows, kv=192):
             if (r.first, r.end) != (first, end):
                 raise ValueError("首词或完成时刻与批次耗时不符")
         free = max(r.end for r in group)
+    return ordered
 
 
-def report(jobs, lengths, rows, *, window_start=None, kv=192):
-    """先验解再计分。默认从首个请求到达起计，可显式指定更早的非负毫秒时刻。"""
+def _audit_choice(rule, ready, now, served, kv):
+    """只用此刻可见的 Job 与本批编号寻找反例。看不到实际长度或完成时间。"""
+    fifo = sorted(ready, key=lambda i: (ready[i].arrival, i))
+    head = fifo[0]
+    if rule == "Batch":
+        # 验解已查批大小和容量。这里查是否跳号，是否还能加入紧邻的下一条。
+        k = len(served)
+        if served != set(fifo[:k]):
+            skipped = next(i for i in fifo[:k] if i not in served)
+            raise ValueError(f"Batch 在 {now} ms 跳过请求 {skipped}，实际批成员为 {sorted(served)}")
+        if k < min(4, len(fifo)) and sum(ready[i].prompt + LIMIT for i in fifo[:k+1]) <= kv:
+            raise ValueError(f"Batch 在 {now} ms 少装了可容纳的请求 {fifo[k]}")
+        return
+    if len(served) != 1:
+        raise ValueError(f"{rule} 在 {now} ms 应只派一个请求")
+    chosen, = served
+    if rule == "FCFS" or (rule == "Guard" and now >= ready[head].arrival + 100):
+        if chosen != head:
+            raise ValueError(f"{rule} 在 {now} ms 应选队首 {head}，实际选了 {chosen}")
+        return
+
+    def priority(i):
+        job = ready[i]
+        # 去掉与候选无关的常数 4-3，用整数上取整独立比较优先级。
+        return (-(-job.prompt // 4) + 3*job.estimate, job.arrival, i)
+
+    for other in fifo:
+        if priority(other) < priority(chosen):
+            raise ValueError(f"{rule} 在 {now} ms 错选 {chosen}，请求 {other} 更优先")
+
+
+def audit(jobs, lengths, rows, rule, kv=192):
+    """先验解，再按日志重建每次决策。日志行可乱序，同批只核对成员集合。"""
+    if rule not in RULES:
+        raise ValueError("未知调度策略")
+    batches = _verified_batches(jobs, lengths, rows, kv)
+    ready = {}
+    free = arrived = 0
+    for start, group in batches:
+        # 先确定最早应派工的时刻，不能用故意拖晚的开工时间扩大候选集。
+        now = free if ready else max(free, jobs[arrived].arrival)
+        if start != now:
+            raise ValueError(f"{rule} 无故空闲，应在 {now} ms 派工，实际为 {start} ms")
+        while arrived < len(jobs) and jobs[arrived].arrival <= now:
+            ready[arrived] = jobs[arrived]
+            arrived += 1
+        served = {row.idx for row in group}
+        _audit_choice(rule, ready, now, served, kv)
+        for i in served:
+            del ready[i]
+        free = max(row.end for row in group)
+
+
+def report(jobs, lengths, rows, *, rule=None, window_start=None, kv=192):
+    """无标签时给可行表计分。声称使用某策略时须传 rule，同时审计派工。"""
     rows = tuple(rows)
-    verify(jobs, lengths, rows, kv)
+    if rule is None:
+        verify(jobs, lengths, rows, kv)
+    else:
+        audit(jobs, lengths, rows, rule, kv)
     if window_start is None:
         window_start = jobs[0].arrival
     if type(window_start) is not int or not 0 <= window_start <= jobs[0].arrival:
@@ -177,7 +239,7 @@ def check():
     lengths = [3, 1, 1]
     rows = simulate(jobs, lengths, "Batch")
     assert rows == [Row(1, 0, 8, 8), Row(0, 0, 8, 14), Row(2, 14, 20, 20)]
-    assert report(jobs, lengths, rows) == (19, 19, 3, 3, 150)
+    assert report(jobs, lengths, rows, rule="Batch") == (19, 19, 3, 3, 150)
     assert simulate(jobs, [3, 2, 1], "Batch")[:2] == [Row(1, 0, 8, 12), Row(0, 0, 8, 15)]
     assert simulate(jobs, lengths, "Batch", kv=40) == simulate(jobs, lengths, "FCFS")
     assert simulate(jobs, [1, 3, 1], "SJF")[0].idx == 1
@@ -221,6 +283,6 @@ if __name__ == "__main__":
         jobs, lengths = trace(rate)
         for rule in RULES:
             rows = simulate(jobs, lengths, rule)
-            a, b, c, d, throughput = report(jobs, lengths, rows)
+            a, b, c, d, throughput = report(jobs, lengths, rows, rule=rule)
             print(rate, rule, a, b, f"{c:.2f}", f"{d:.2f}", f"{throughput:.2f}")
-    print("通过 3 组负载、4 种策略及队列守恒检查")
+    print("通过 3 组负载、4 种策略及队列守恒检查，12 份日志均已审计派工")

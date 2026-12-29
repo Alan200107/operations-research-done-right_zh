@@ -145,7 +145,7 @@ def examples(directory):
                          "共线 B=0.50 原目标 1.125", "加罚 B=0.50 原目标 0.500 含罚目标 0.550"],
         "formulations.py": ["loose 18.0 48.0", "tight 42.0 48.0", "cover 47.571429 48.0"],
         "benchmark.py": ["8 个小例通过", "60 条实验记录"],
-        "serving.py": ["通过 3 组负载、4 种策略及队列守恒检查"],
+        "serving.py": ["通过 3 组负载、4 种策略及队列守恒检查，12 份日志均已审计派工"],
         "linear.py": ["容量 10，最低成本 30", "M = 100，松弛下界 32.4，整数成本 54"],
         "workshop.py": ["正常 加权拖期减少 1 格", "仅插单 加权拖期减少 8 格"],
         "schedule.py": ["穷举最优值 3 最早交期 11", "CP-SAT 3 "],
@@ -248,6 +248,7 @@ def main():
                         ("chapters/14.md", "cover 47.5714 48.0"),
                         ("projects/A.md", "9007199254740995 9007199254740996"),
                         ("projects/B.md", "0.5 50 100 接 拒 10"),
+                        ("projects/C.md", "SJF 在 0 ms 错选 0，请求 1 更优先 FCFS 在 0 ms 应选队首 0，实际选了 1"),
                         ("projects/C.md", "0 6 None 166.6667 166.6667 1000 6 None 166.6667 0.994 108"),
                         ("projects/C.md", "80 727 4.0 False 120 421 4.0 True 192 239 5.0 False"),
                         ("projects/C.md", "1.6 3 0.6 0.5")]:
@@ -259,6 +260,7 @@ def main():
     print(run("排程验解", "-O", "-m", "reader.check_workshop"))
     print(run("整数下界", "-O", "-m", "reader.check_bounds"))
     print(run("推理调度与独立实作", "-O", "-m", "reader.check_serving"))
+    print(run("派工策略故障注入", "-O", "-m", "reader.check_policy"))
 
 
 if __name__ == "__main__":

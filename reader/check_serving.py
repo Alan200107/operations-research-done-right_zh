@@ -2,8 +2,10 @@
 import csv
 from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
 
-from examples.serving import Job, Row, RULES, report, simulate, trace, verify
+from examples import serving
+from examples.serving import Job, Row, RULES, audit, report, simulate, trace, verify
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -40,41 +42,69 @@ def counterexamples():
     verify(pair, [1, 1], rows, kv=80)
     rejects("KV 少一个槽", verify, pair, [1, 1], rows, kv=79)
     rejects("两批重叠", verify, pair, [1, 1], [Row(0, 0, 6, 6), Row(1, 5, 11, 11)])
-    # 时间表可执行也可能偏离 FCFS。核对策略选择属于另一项测试。
+    # 同时到达者按原行号破平局，行序本身不代表派工顺序。
     feasible = [Row(1, 0, 6, 6), Row(0, 6, 12, 12)]
     verify(pair, [1, 1], feasible, kv=40)
-    expect(simulate(pair, [1, 1], "FCFS") != feasible, "区分验解与派工顺序")
+    rejects("FCFS 倒序", audit, pair, [1, 1], feasible, "FCFS", kv=40)
+    # 输入为整数，预填充的上取整不能先转浮点。
+    p = 2**53 + 1
+    large = [Job(0, p, 1), Job(0, p-1, 1)]
+    plan = simulate(large, [1, 1], "SJF", kv=p+32)
+    audit(large, [1, 1], plan, "SJF", kv=p+32)
+    expect(plan[0].idx == 1 and plan[1].first-plan[1].start == 5+2**51, "整数上取整")
     guard = simulate([Job(0, 48, 32), Job(1, 8, 1)], [32, 1], "Guard")
     expect(guard[1].start-1 == 108, "Guard 阈值不是硬上限")
     print(f"R1　单请求原点与平移 {score[-1]:.4f} / {shifted[-1]:.4f}，含前置空闲 {idle[-1]:.4f}，Guard 等待 108 ms")
 
 
 def compare():
+    # 固定时刻 0 的可见字段，改变真长和未来请求。后续时间可变，首次选择必须不变。
+    prefix = [Job(0, 24, 1), Job(0, 8, 2)]
+    expected = {"FCFS": {0}, "SJF": {1}, "Guard": {1}, "Batch": {0, 1}}
+    for future, actual in [(Job(1, 8, 1), [1, 3, 1]), (Job(100, 48, 32), [32, 1, 32])]:
+        jobs = [*prefix, future]
+        for rule, first in expected.items():
+            rows = simulate(jobs, actual, rule)
+            audit(jobs, actual, rows, rule)
+            expect({r.idx for r in rows if r.start == 0} == first, (rule, "初次派工使用了未知信息"))
     for seed in range(32):
         tasks, lengths = trace(24, n=16, seed=seed)
         for rule in RULES:
             for kv in (80, 120, 192, 256):
                 plan = simulate(tasks, lengths, rule, kv)
-                a = report(tasks, lengths, plan, kv=kv)
+                a = report(tasks, lengths, plan, rule=rule, kv=kv)
                 moved = [replace(j, arrival=j.arrival+1000) for j in tasks]
                 result = simulate(moved, lengths, rule, kv)
-                b = report(moved, lengths, reversed(result), kv=kv)
-                c = report(moved, lengths, result, kv=kv, window_start=0)
+                b = report(moved, lengths, reversed(result), rule=rule, kv=kv)
+                c = report(moved, lengths, result, rule=rule, kv=kv, window_start=0)
                 expect(a == b and c[:4] == a[:4] and c[4] < a[4], (seed, rule, kv))
     # 直接从教材的基准表提取版本化预期值，检查所有分位数与吞吐。
     book = (ROOT/"projects/C.md").read_text(encoding="utf-8")
-    found = set()
+    found = {}
     for line in book.splitlines():
         cols = [c.strip() for c in line.strip("|").split("|")]
         if len(cols) != 7 or cols[1] not in RULES or cols[0] not in ("8", "16", "24"):
             continue
         rate, rule = int(cols[0]), cols[1]
         tasks, lengths = trace(rate)
-        scores = report(tasks, lengths, simulate(tasks, lengths, rule))
+        plan = simulate(tasks, lengths, rule)
+        # 切断调度器后，独立审计正确标签与另外三种标签。
+        with patch.object(serving, "simulate", side_effect=AssertionError("重跑了仿真")), \
+             patch.object(serving, "choose", side_effect=AssertionError("重用了派工器")):
+            scores = report(tasks, lengths, reversed(plan), rule=rule)
+            for other in RULES:
+                if other != rule:
+                    rejects(f"{rate} {rule} 错标为 {other}", audit, tasks, lengths, plan, other)
         expect([round(x, 2) for x in scores] == list(map(float, cols[2:])), (rate, rule, scores))
-        found.add((rate, rule))
+        expect((rate, rule) not in found, "基准表重复")
+        found[rate, rule] = plan, scores
     expect(len(found) == 12, "基准表缺行")
-    print("R1　512 组时钟平移、输出乱序与窗口对照，项目 C 基准表 12 行通过")
+    first, s = found[16, "FCFS"]
+    guard, t = found[16, "Guard"]
+    starts = {r.idx: r.start for r in first}
+    expect(s == t and sum(a.idx != b.idx for a, b in zip(first, guard)) == 90
+           and sum(r.start != starts[r.idx] for r in guard) == 91, "相同指标下的派工差异")
+    print("512 组平移、乱序与窗口对照，基准表 12 行通过，独立拒绝 36 个错误标签")
 
 
 def challenge():
