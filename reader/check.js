@@ -99,6 +99,11 @@
     const score = doc.querySelector("#rubric output");
     require(checks.length === 5, "面试评分项不齐");
     for (const box of checks) box.click();
+    require(score.textContent.includes("待补练"), "仅勾选不能通过面试");
+    const bounds = doc.querySelectorAll("#interview-bounds input");
+    [2,3,3].forEach((v,i)=>input(bounds[i],v));
+    require(score.textContent.includes("待补练"), "方案未达到下界");
+    input(bounds[2],2);
     require(score.textContent.includes("5 / 5") && score.textContent.includes("通过"), "面试总分有误");
     checks[1].click();
     require(score.textContent.includes("待补练"), "漏查独立验解");

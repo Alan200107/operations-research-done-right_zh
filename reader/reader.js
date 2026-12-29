@@ -54,7 +54,8 @@
     next.last=newId(data.last);
     for (const id of oldIds) {
       const row={...data.units[id]};
-      if (["c15","c19","c20"].includes(id)) row.answers=["","",""];
+      // 只有原第 19 章第 3 题改考停机通知延迟。保留等义改写题的选择和错题反馈。
+      if (id==="c19") row.answers=[row.answers[0],row.answers[1],""];
       next.units[newId(id)]=row;
     }
     return next;
@@ -300,13 +301,22 @@
     };
   }
   // 面试自评仅在内存中显示，独立于 25 个学习单元和历史存档。
-  const rubric = $("#rubric");
+  const rubric = $("#rubric"), bounds = all("#interview-bounds input");
   function scoreInterview() {
-    const [model, verified, faults, proof, limits] = all("input",rubric).map(box=>box.checked);
+    const [model, verified, faults, explained, limits] = all("input",rubric).map(box=>box.checked);
+    const [a,b,cost] = bounds.map(field=>field.valueAsNumber);
+    const tight = a===2 && b===3;
+    const proof = explained && tight && cost===Math.min(a,b);
     const score=[model,verified,faults,proof,limits].filter(Boolean).length;
     const passed=score>=4 && verified && faults && proof;
-    $("output",rubric).textContent=score+" / 5　"+(passed ? "通过" : "待补练");
+    let feedback = "待补练。请对照必需的三项证据和总分。";
+    if (bounds.some(field=>!field.value)) feedback="待补练。请填两种顺序的下界和已验方案成本。";
+    else if (!tight) feedback="待补练。按治具顺序分别推算后一单的最早完工时刻和加权拖期。";
+    else if (cost!==Math.min(a,b)) feedback="待补练。已验方案的成本应达到两个下界中较小的那个。";
+    else if (passed) feedback="自评通过。数值吻合，证明过程仍需自行核对。";
+    $("output",rubric).textContent=score+" / 5　"+feedback;
   }
+  bounds.forEach(field=>{field.oninput=scoreInterview;});
   rubric.onchange=scoreInterview;
   scoreInterview();
   const sliders = {
@@ -388,10 +398,11 @@
     menu(false);
     let id=location.hash.slice(1);
     try { id=decodeURIComponent(id); } catch { id=""; }
-    const old=id.match(/^(c\d\d)(-s\d+)?$/);
-    if (old && oldIds.includes(old[1])) {
-      id=newId(old[1])+(old[2] || "");
-      if (!document.getElementById(id)) id=newId(old[1]);
+    const old=id.match(/^(memo)?(c\d\d)(-s\d+)?$/);
+    if (old && oldIds.includes(old[2])) {
+      const chapter=newId(old[2]);
+      id=(old[1] || "")+chapter+(old[3] || "");
+      if (!document.getElementById(id)) id=chapter;
       history.replaceState(null,"","#"+id);
     }
     if (/^c[ABC]-s\d+$/.test(id) && !document.getElementById(id)) id=id.slice(0,2);

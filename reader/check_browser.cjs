@@ -163,6 +163,13 @@ async function records(page,context) {
     for(const id of Array.from({length:20},(_,i)=>"c"+String(i+1).padStart(2,"0")).concat("cA","cB","cC"))
       old.units[id]={note:"记录 "+id,minutes:42,done:false,answers:["错","",""]};
     old.units.c01=data.units.ch01;
+    for(const id of ["c15","c19","c20"]) old.units[id].answers=["对","对","错"];
+    const migratedAnswers=async()=>{
+      for(const id of ["ch17","ch21","ch22"]){
+        const feedback=await a.locator("#"+id+" .picks output").allTextContents();
+        assert.deepEqual(feedback,["再想一想","正确",id==="ch21" ? "" : "正确"]);
+      }
+    };
     await a.evaluate(value=>{
       const key="operations-research-zh-v1";
       localStorage.setItem(key,JSON.stringify(value));
@@ -177,19 +184,23 @@ async function records(page,context) {
     assert.equal(await a.inputValue("#ch14 textarea"),"");
     assert.equal(await a.inputValue("#ch15 textarea"),"记录 c13");
     assert.equal(await a.inputValue("#ch22 textarea"),"记录 c20");
-    assert.equal(await a.locator("#ch22 [aria-pressed=true]").count(),0);
+    await migratedAnswers();
     assert.equal(await a.locator("#ch15 [aria-pressed=true]").count(),1);
     assert.equal(await a.inputValue("#cC textarea"),"记录 cC");
     await a.goto(url+"#c05-s3");
     await a.waitForSelector("#ch06-s3:visible");
     await a.goto(url+"#c14");
     await a.waitForSelector("#ch16:visible");
+    await a.goto(url+"#memoc19");
+    await a.waitForSelector("#memoch21:visible");
+    assert.equal(await a.inputValue("#memoch21"),"记录 c19");
     await a.goto(url+"#record");
     a.once("dialog",d=>d.accept());
     await a.setInputFiles("#upload",{name:"old.json",mimeType:"application/json",
       buffer:Buffer.from(JSON.stringify(old))});
     await a.getByText("已迁移旧版 23",{exact:false}).waitFor();
     await a.reload();
+    await migratedAnswers();
     assert.equal(await a.inputValue("#ch06 textarea"),"记录 c05");
     assert.equal(await a.getAttribute("#start","href"),"#ch15");
     // 同一页再次导入，取消后不能沿用上一次的成功提示。
@@ -327,7 +338,17 @@ async function quickRoute(page) {
   const items=page.locator("#rubric input");
   assert.equal(await items.count(),5);
   for(let k=0;k<5;k++) await items.nth(k).check();
+  assert.match(await score.innerText(),/待补练/);
+  const bounds=page.locator("#interview-bounds input");
+  for (const values of [[1,1,3],[3,2,2],[2,1,2],[2,3,3]]) {
+    for(let i=0;i<3;i++) await bounds.nth(i).fill(String(values[i]));
+    assert.match(await score.innerText(),/待补练/);
+  }
+  await bounds.last().fill("2");
   assert.match(await score.innerText(),/5 \/ 5.*通过/);
+  await bounds.last().fill("");
+  assert.match(await score.innerText(),/待补练/);
+  await bounds.last().fill("2");
   for(let k=0;k<5;k++) {
     await items.nth(k).uncheck();
     assert.match(await score.innerText(),k===0 || k===4 ? /4 \/ 5.*通过/ : /4 \/ 5.*待补练/);

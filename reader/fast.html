@@ -65,18 +65,26 @@
     <li><b>10 分钟</b>　复制正确表，自己构造一次漏单、一次只违反治具互斥的改动。先写预期报错再运行，最后确认相接的区间仍可通过。</li>
     <li><b>10 分钟</b>　假设求解器限时返回 <code>FEASIBLE</code>，成本 3、下界 1。能说最优吗？给出更好的表与证明，再用一分钟说明 <code>OPTIMAL</code> 的含义、模型局限和现场回退条件。</li>
   </ol>
+  <div class="gate js" id="interview-bounds">
+    <p>交卷前填入两种治具顺序各自能达到的成本下界，以及你已验解的最好方案成本。</p>
+    <div class="line">
+      <label>A2 先用的下界 <input type="number" min="0" step="1"></label>
+      <label>B2 先用的下界 <input type="number" min="0" step="1"></label>
+      <label>方案成本 <input type="number" min="0" step="1"></label>
+    </div>
+  </div>
   <details id="interview-key">
     <summary>交卷后核对证明、故障与评分</summary>
     <p>对每道剩余工序取整数开工时刻 s ≥ 2，完工时刻 e = s + 工时。同一机台的占用不得相交。本例每台只剩一项，还需 A 结束不晚于 B 开始，或 B 结束不晚于 A 开始。每单成本为权重 × max(0, 完工 − 交期)，求总成本最小。</p>
     <p>A2 [2,4)、B2 [4,7)、C2 [2,4) 可行，只有 B 迟两格，成本 2。A 先用治具，B 最早在 7 完工，成本至少 2。B 先用，A 最早在 7 完工，成本至少 3。两种顺序穷尽，故 2 最优。</p>
     <p>验解先核对行数与编号集合，再查整数时间、下限、工时和资源。删掉准时的 C2，成本看似不变却漏了单。只将 B2 平移到 [3,6)，第 3 格治具冲突。两份坏表都要在返回成本前拒绝。</p>
     <p>限时记录只能给出 1 ≤ 最优成本 ≤ 3。验解能证可行，手推的界与成本 2 相等才补齐了证明。项目 A 中 <code>OPTIMAL</code> 还要复核整数界与成本。若现场新增停机，先按新约束重验候选和基线。仅在基线通过时才能回退，两者都不通过就停止发令。</p>
-    <p>每项有可展示的证据得 1 分。至少 4 分且验解、故障和最优性三项都通过才算过关。缺哪项就回看对应小节。</p>
+    <p>每项有可展示的证据得 1 分。最优性一项须同时核对上方三个数并讲清证明。至少 4 分且验解、故障和最优性三项都通过才算过关。</p>
     <div id="rubric">
       <div><label><input type="checkbox"> 模型与目标完整</label><a href="#cA-s4">目标与约束</a></div>
       <div><label><input type="checkbox"> 独立验解能重算成本</label><a href="#cA-s5">验解顺序</a></div>
       <div><label><input type="checkbox"> 两类坏表拒绝，相接通过</label><a href="#cA-s6">故障定位</a></div>
-      <div><label><input type="checkbox"> 分清状态并证明最优</label><a href="#cA-s11">限时与下界</a></div>
+      <div><label><input type="checkbox"> 能解释限时状态，证明两种顺序穷尽且全局下界可达</label><a href="#cA-s11">限时与下界</a></div>
       <div><label><input type="checkbox"> 能讲出局限与回退条件</label><a href="#ch21-s11">现场回退</a></div>
       <output class="js" aria-live="polite"></output>
     </div>

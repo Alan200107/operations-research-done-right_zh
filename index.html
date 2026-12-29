@@ -383,18 +383,26 @@ footer a {max-width:42%}
     <li><b>10 分钟</b>　复制正确表，自己构造一次漏单、一次只违反治具互斥的改动。先写预期报错再运行，最后确认相接的区间仍可通过。</li>
     <li><b>10 分钟</b>　假设求解器限时返回 <code>FEASIBLE</code>，成本 3、下界 1。能说最优吗？给出更好的表与证明，再用一分钟说明 <code>OPTIMAL</code> 的含义、模型局限和现场回退条件。</li>
   </ol>
+  <div class="gate js" id="interview-bounds">
+    <p>交卷前填入两种治具顺序各自能达到的成本下界，以及你已验解的最好方案成本。</p>
+    <div class="line">
+      <label>A2 先用的下界 <input type="number" min="0" step="1"></label>
+      <label>B2 先用的下界 <input type="number" min="0" step="1"></label>
+      <label>方案成本 <input type="number" min="0" step="1"></label>
+    </div>
+  </div>
   <details id="interview-key">
     <summary>交卷后核对证明、故障与评分</summary>
     <p>对每道剩余工序取整数开工时刻 s ≥ 2，完工时刻 e = s + 工时。同一机台的占用不得相交。本例每台只剩一项，还需 A 结束不晚于 B 开始，或 B 结束不晚于 A 开始。每单成本为权重 × max(0, 完工 − 交期)，求总成本最小。</p>
     <p>A2 [2,4)、B2 [4,7)、C2 [2,4) 可行，只有 B 迟两格，成本 2。A 先用治具，B 最早在 7 完工，成本至少 2。B 先用，A 最早在 7 完工，成本至少 3。两种顺序穷尽，故 2 最优。</p>
     <p>验解先核对行数与编号集合，再查整数时间、下限、工时和资源。删掉准时的 C2，成本看似不变却漏了单。只将 B2 平移到 [3,6)，第 3 格治具冲突。两份坏表都要在返回成本前拒绝。</p>
     <p>限时记录只能给出 1 ≤ 最优成本 ≤ 3。验解能证可行，手推的界与成本 2 相等才补齐了证明。项目 A 中 <code>OPTIMAL</code> 还要复核整数界与成本。若现场新增停机，先按新约束重验候选和基线。仅在基线通过时才能回退，两者都不通过就停止发令。</p>
-    <p>每项有可展示的证据得 1 分。至少 4 分且验解、故障和最优性三项都通过才算过关。缺哪项就回看对应小节。</p>
+    <p>每项有可展示的证据得 1 分。最优性一项须同时核对上方三个数并讲清证明。至少 4 分且验解、故障和最优性三项都通过才算过关。</p>
     <div id="rubric">
       <div><label><input type="checkbox"> 模型与目标完整</label><a href="#cA-s4">目标与约束</a></div>
       <div><label><input type="checkbox"> 独立验解能重算成本</label><a href="#cA-s5">验解顺序</a></div>
       <div><label><input type="checkbox"> 两类坏表拒绝，相接通过</label><a href="#cA-s6">故障定位</a></div>
-      <div><label><input type="checkbox"> 分清状态并证明最优</label><a href="#cA-s11">限时与下界</a></div>
+      <div><label><input type="checkbox"> 能解释限时状态，证明两种顺序穷尽且全局下界可达</label><a href="#cA-s11">限时与下界</a></div>
       <div><label><input type="checkbox"> 能讲出局限与回退条件</label><a href="#ch21-s11">现场回退</a></div>
       <output class="js" aria-live="polite"></output>
     </div>
@@ -549,7 +557,7 @@ python examples/linear.py</code></pre>
   <h1>学习记录</h1>
   <p id="stats"></p>
   <p>每个单元末尾可填写笔记、用时并标记完成。这里统计 22 章、两项实战与一个案例。环境和排错另留 10 小时。记录保存在当前浏览器，移动文件或清理浏览器数据前请导出备份。</p>
-  <p><strong>导入会整本替换当前记录。</strong>如需保留现有笔记，请先导出。旧版笔记、完成状态与用时按主题对应到新章号。第 17、21、22 章的判断题已改写，请重新作答。</p>
+  <p><strong>导入会整本替换当前记录。</strong>如需保留现有笔记，请先导出。从 20 章版迁移时，笔记、完成状态与用时按主题对应到新章号。只有<a href="#ch21-s2">第 21 章第 3 道判断题</a>换了考点，需要重答。</p>
   <div class="actions"><button id="save" class="primary">导出记录</button><button id="load">导入备份</button><input id="upload" type="file" accept=".json" hidden></div>
   <p id="notice" role="status"></p>
   <div id="entries"></div>
@@ -5629,7 +5637,8 @@ for kv in (80, 120, 192):
     next.last=newId(data.last);
     for (const id of oldIds) {
       const row={...data.units[id]};
-      if (["c15","c19","c20"].includes(id)) row.answers=["","",""];
+      // 只有原第 19 章第 3 题改考停机通知延迟。保留等义改写题的选择和错题反馈。
+      if (id==="c19") row.answers=[row.answers[0],row.answers[1],""];
       next.units[newId(id)]=row;
     }
     return next;
@@ -5875,13 +5884,22 @@ for kv in (80, 120, 192):
     };
   }
   // 面试自评仅在内存中显示，独立于 25 个学习单元和历史存档。
-  const rubric = $("#rubric");
+  const rubric = $("#rubric"), bounds = all("#interview-bounds input");
   function scoreInterview() {
-    const [model, verified, faults, proof, limits] = all("input",rubric).map(box=>box.checked);
+    const [model, verified, faults, explained, limits] = all("input",rubric).map(box=>box.checked);
+    const [a,b,cost] = bounds.map(field=>field.valueAsNumber);
+    const tight = a===2 && b===3;
+    const proof = explained && tight && cost===Math.min(a,b);
     const score=[model,verified,faults,proof,limits].filter(Boolean).length;
     const passed=score>=4 && verified && faults && proof;
-    $("output",rubric).textContent=score+" / 5　"+(passed ? "通过" : "待补练");
+    let feedback = "待补练。请对照必需的三项证据和总分。";
+    if (bounds.some(field=>!field.value)) feedback="待补练。请填两种顺序的下界和已验方案成本。";
+    else if (!tight) feedback="待补练。按治具顺序分别推算后一单的最早完工时刻和加权拖期。";
+    else if (cost!==Math.min(a,b)) feedback="待补练。已验方案的成本应达到两个下界中较小的那个。";
+    else if (passed) feedback="自评通过。数值吻合，证明过程仍需自行核对。";
+    $("output",rubric).textContent=score+" / 5　"+feedback;
   }
+  bounds.forEach(field=>{field.oninput=scoreInterview;});
   rubric.onchange=scoreInterview;
   scoreInterview();
   const sliders = {
@@ -5963,10 +5981,11 @@ for kv in (80, 120, 192):
     menu(false);
     let id=location.hash.slice(1);
     try { id=decodeURIComponent(id); } catch { id=""; }
-    const old=id.match(/^(c\d\d)(-s\d+)?$/);
-    if (old && oldIds.includes(old[1])) {
-      id=newId(old[1])+(old[2] || "");
-      if (!document.getElementById(id)) id=newId(old[1]);
+    const old=id.match(/^(memo)?(c\d\d)(-s\d+)?$/);
+    if (old && oldIds.includes(old[2])) {
+      const chapter=newId(old[2]);
+      id=(old[1] || "")+chapter+(old[3] || "");
+      if (!document.getElementById(id)) id=chapter;
       history.replaceState(null,"","#"+id);
     }
     if (/^c[ABC]-s\d+$/.test(id) && !document.getElementById(id)) id=id.slice(0,2);
