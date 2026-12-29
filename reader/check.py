@@ -273,6 +273,38 @@ print(verify((9, 3), (6.5, 4.5)))
 """
             require(run("精确证书", "-O", "-", code=code+probes).endswith(
                 "工时不可行 False 价格不可行"), "舍入或漏列导致假证书")
+        if name == "chapters/13.md" and "def violations(" in code:
+            probes = """
+import csv
+for rows, k, edges, expected in [
+    (cross, 1, allowed, ([], 8)),
+    (diag, 2, limited, ([], 2)),
+    (diag, 1, allowed, (["治具超用"], None)),
+    (cross, 1, limited, (["禁配"], None)),
+    (list(zip(jobs, "AA")), 2, allowed, (["机台超用"], None)),
+    (diag, float("nan"), allowed, (["治具容量无效"], None)),
+]:
+    for source in (rows, iter(rows), csv.reader([",".join(row) for row in rows])):
+        if violations(source, k, edges) != expected:
+            raise ValueError((rows, k, edges, expected))
+for rows in (cross[:1], cross + cross[:1]):
+    errors, cost = violations(iter(rows), 1, allowed)
+    if not errors or cost is not None:
+        raise ValueError(rows)
+"""
+            run("导出行验解与计价", "-O", "-", code=code+probes)
+        if name == "chapters/17.md" and "def evaluate(" in code:
+            probes = """
+for route in ([0,1,2,3,4,0], [0,1,2,3,4,5], [0,1,2,3,4,4,0]):
+    try:
+        evaluate(route)
+    except ValueError:
+        continue
+    raise ValueError(("错误接受路线", route))
+print(evaluate([0,1,2,3,4,5,0]), evaluate([0,2,3,1,4,5,0]))
+"""
+            require(run("路线验收", "-O", "-", code=code+probes).endswith(
+                "(10, 4, True) (14, 8, False)"), "里程或到达时刻错误")
         if name == "chapters/21.md" and "def replay(" in code:
             probes = """
 for log, duration, expected in [

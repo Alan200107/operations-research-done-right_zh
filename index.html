@@ -2719,7 +2719,7 @@ c^\top x=\sum_k\alpha_k c^\top x^k
 x_1+x_2+x_3\le\lfloor 3/2\rfloor=1.
 </annotation></semantics></math></span></p>
 <p>本例能进一步证明，这条割加上非负性恰好描述整数凸包。记 <span class="eq"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math></span> 为只装第 <span class="eq"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math></span> 件的方案。任意满足新约束的点都可写成 <span class="eq"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mn>0</mn><mo>+</mo><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>x</mi><mi>i</mi></msub><msub><mi>e</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">(1-\sum_i x_i)0+\sum_i x_i e_i</annotation></semantics></math></span>。系数非负且和为 1，四个参与组合的点又都可行，证明完成。</p>
-<p>更一般地，在所有重量均为正的背包问题中，设 <span class="eq"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math></span> 是一组总重量超过容量的货物。它们不能全部上车，故有<strong>覆盖不等式</strong></p>
+<p>更一般地，在重量均为正的 0–1 背包问题中，设 <span class="eq"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math></span> 是一组总重量超过容量的货物。它们不能全部上车，故有<strong>覆盖不等式</strong></p>
 <p><span class="eq block"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><munder><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><mi>C</mi></mrow></munder><msub><mi>x</mi><mi>i</mi></msub><mo>≤</mo><mo stretchy="false" form="prefix">|</mo><mi>C</mi><mo stretchy="false" form="prefix">|</mo><mi>−</mi><mn>1</mn><mi>.</mi></mrow><annotation encoding="application/x-tex">
 \sum_{i\in C}x_i\le |C|-1.
 </annotation></semantics></math></span></p>
@@ -2960,6 +2960,7 @@ v\le \varepsilon_{\mathrm{abs}}+
 <p>把 <a download="fixtures.py" href="data:application/octet-stream;base64,IiIi56ysIDA5IOeroCDCtyDlpJrkuIDlpZfmsrvlhbflgLzlpJrlsJHvvJ/ov5DooYwgcHl0aG9uMyBleGFtcGxlcy9maXh0dXJlcy5weeOAgiIiIgoKZnJvbSBmcmFjdGlvbnMgaW1wb3J0IEZyYWN0aW9uCmZyb20gaXRlcnRvb2xzIGltcG9ydCBwZXJtdXRhdGlvbnMKZnJvbSBtYXRoIGltcG9ydCBjZWlsLCBpc2Zpbml0ZQpmcm9tIG51bWJlcnMgaW1wb3J0IFJlYWwKCkNPU1QgPSAoKDEsIDQpLCAoNCwgMSkpICAjIOavj+ihjOS7o+ihqOS4gOW8oOW3peWNle+8jOavj+WIl+S7o+ihqOS4gOWPsOacuuWPsOOAguWPquacieWvueinkumhueWNoOeUqOayu+WFt+OAggoKCmRlZiBoYXNfc2hhcGUoeCk6CiAgICB0cnk6CiAgICAgICAgcmV0dXJuIGxlbih4KSA9PSAyIGFuZCBsZW4oeFswXSkgPT0gbGVuKHhbMV0pID09IDIKICAgIGV4Y2VwdCAoVHlwZUVycm9yLCBLZXlFcnJvcik6CiAgICAgICAgcmV0dXJuIEZhbHNlCgoKZGVmIGNhcGFjaXR5KGspOgogICAgaWYgbm90IGlzaW5zdGFuY2UoaywgUmVhbCkgb3Igbm90IGlzZmluaXRlKGspIG9yIGsgPCAwOgogICAgICAgIHJhaXNlIFZhbHVlRXJyb3IoIuayu+WFt+WuuemHj+W/hemhu+aYr+mdnui0n+aciemZkOaVsCIpCiAgICByZXR1cm4gawoKCmRlZiBjb3N0KHgpOgogICAgaWYgbm90IGhhc19zaGFwZSh4KToKICAgICAgICByYWlzZSBWYWx1ZUVycm9yKCLmiJDmnKzooajlj6rmjqXlj5fkuKTooYzkuKTliJfnmoTliIbphY3nn6npmLUiKQogICAgcmV0dXJuIHN1bShDT1NUW2ldW2pdICogeFtpXVtqXSBmb3IgaSBpbiByYW5nZSgyKSBmb3IgaiBpbiByYW5nZSgyKSkKCgpkZWYgdmlvbGF0aW9ucyh4LCBrLCBpbnRlZ2VyPVRydWUpOgogICAgIiIi55u05o6l5qC45a+55Y6f5aeL57qm5p2f77yM5LiN5L6d6LWW5rGC6Kej5pe255qE5Y+C5pWw5YyW44CCIiIiCiAgICBjYXBhY2l0eShrKQogICAgaWYgbm90IGhhc19zaGFwZSh4KToKICAgICAgICByZXR1cm4gWyLliIbphY3nn6npmLXlv4XpobvkuLrkuKTooYzkuKTliJciXQogICAgaWYgYW55KG5vdCBpc2luc3RhbmNlKHYsIFJlYWwpIG9yIG5vdCBpc2Zpbml0ZSh2KSBmb3Igcm93IGluIHggZm9yIHYgaW4gcm93KToKICAgICAgICByZXR1cm4gWyLlj5jph4/lv4XpobvmmK/mnInpmZDlrp7mlbAiXQogICAgZXJyb3JzID0gW10KICAgIGlmIGFueSh2IDwgMCBvciB2ID4gMSBmb3Igcm93IGluIHggZm9yIHYgaW4gcm93KToKICAgICAgICBlcnJvcnMuYXBwZW5kKCLlj5jph4/otoXlh7ogWzAsIDFdIikKICAgIGlmIGludGVnZXIgYW5kIGFueSh2IG5vdCBpbiAoMCwgMSkgZm9yIHJvdyBpbiB4IGZvciB2IGluIHJvdyk6CiAgICAgICAgZXJyb3JzLmFwcGVuZCgi5a2Y5Zyo6Z2e5pW05pWw5YiG6YWNIikKICAgIGlmIGFueShzdW0ocm93KSAhPSAxIGZvciByb3cgaW4geCk6CiAgICAgICAgZXJyb3JzLmFwcGVuZCgi5bel5Y2V6KGM5ZKM5LiN5Li6IDEiKQogICAgaWYgYW55KHN1bShjb2wpICE9IDEgZm9yIGNvbCBpbiB6aXAoKngpKToKICAgICAgICBlcnJvcnMuYXBwZW5kKCLmnLrlj7DliJflkozkuI3kuLogMSIpCiAgICBpZiB4WzBdWzBdICsgeFsxXVsxXSA+IGs6CiAgICAgICAgZXJyb3JzLmFwcGVuZCgi5rK75YW35LiN6LazIikKICAgIHJldHVybiBlcnJvcnMKCgpkZWYgaW50ZWdlcl9vcHRpbXVtKGspOgogICAgIyBwW2ldIOaYr+WIhumFjee7meW3peWNlSBpIOeahOacuuWPsOOAguS4pOWPsOacuuWPsOWPquacieS4pOenjeaOkuWIl+OAggogICAgcGxhbnMgPSBbXQogICAgZm9yIHAgaW4gcGVybXV0YXRpb25zKHJhbmdlKDIpKToKICAgICAgICB4ID0gW1swLCAwXSwgWzAsIDBdXQogICAgICAgIGZvciBpLCBqIGluIGVudW1lcmF0ZShwKToKICAgICAgICAgICAgeFtpXVtqXSA9IDEKICAgICAgICBpZiBub3QgdmlvbGF0aW9ucyh4LCBrKToKICAgICAgICAgICAgcGxhbnMuYXBwZW5kKHgpCiAgICByZXR1cm4gbWluKHBsYW5zLCBrZXk9Y29zdCkKCgpkZWYgbHBfb3B0aW11bShrKToKICAgICMg6KGM5ZKM44CB5YiX5ZKM5Z2H5Li6IDHvvIzmlYXkuKTmnaHlr7nop5Lpobnnm7jnrYnvvIzorrDkuLogdOOAggogICAgIyDmsrvlhbfopoHmsYIgMnQg4omkIGvjgILmiJDmnKwgOCDiiJIgNnQg6ZqPIHQg6YCS5YeP77yM5Y+W5Y+v6KGM5Yy66Ze055qE5Y+z56uv54K544CCCiAgICB0ID0gbWluKDEsIEZyYWN0aW9uKGNhcGFjaXR5KGspKSAvIDIpCiAgICByZXR1cm4gKCh0LCAxIC0gdCksICgxIC0gdCwgdCkpCgoKaWYgX19uYW1lX18gPT0gIl9fbWFpbl9fIjoKICAgIGZvciBrIGluICgwLCAxLCAyKToKICAgICAgICBscCwgaXAgPSBscF9vcHRpbXVtKGspLCBpbnRlZ2VyX29wdGltdW0oaykKICAgICAgICBhc3NlcnQgbm90IHZpb2xhdGlvbnMobHAsIGssIGludGVnZXI9RmFsc2UpCiAgICAgICAgYXNzZXJ0IG5vdCB2aW9sYXRpb25zKGlwLCBrKQogICAgICAgIHByaW50KGYie2t9IOWll+ayu+WFtyAgdCA9IHtscFswXVswXX0gIExQIOaIkOacrCB7Y29zdChscCl9ICAiCiAgICAgICAgICAgICAgZiLmlbTmlbDmiJDmnKwge2Nvc3QoaXApfSAg57ud5a+55beuIHtjb3N0KGlwKSAtIGNvc3QobHApfSIpCgogICAgeCA9IGxwX29wdGltdW0oMSkKICAgIHJvdW5kZWQgPSB0dXBsZSh0dXBsZShjZWlsKHYpIGZvciB2IGluIHJvdykgZm9yIHJvdyBpbiB4KQogICAgcHJpbnQoIuS4gOWll+ayu+WFt+aXtu+8jOWbm+mhuemDveaYryAxLzLjgILmjInmlbTmlbDmlrnmoYjmo4Dmn6XvvIwiICsgIuOAgSIuam9pbih2aW9sYXRpb25zKHgsIDEpKSArICLjgIIiKQogICAgcHJpbnQoIumAkOmhueWQkeS4iuWPluaVtOWQju+8jCIgKyAi44CBIi5qb2luKHZpb2xhdGlvbnMocm91bmRlZCwgMSkpICsgIuOAgiIpCg==">fixtures.py</a> 的 <code>violations</code> 改成接收导出行的版本。先预测哪种错误靠计数就能发现，哪种必须查询资格表。再分别注入漏单、重单、禁配和治具超用。</p>
 <pre class="python"><code>from collections import Counter
 from itertools import permutations
+from math import isfinite
 
 jobs, machines = (&quot;甲&quot;, &quot;乙&quot;), (&quot;A&quot;, &quot;B&quot;)
 raw = {(&quot;甲&quot;, &quot;A&quot;): (1, 1), (&quot;甲&quot;, &quot;B&quot;): (4, 0),
@@ -2968,6 +2969,10 @@ allowed = set(raw)
 limited = allowed - {(&quot;乙&quot;, &quot;A&quot;)}
 
 def violations(rows, k, eligible):
+    if not isfinite(k) or k &lt; 0:
+        return [&quot;治具容量无效&quot;], None
+    # 保留重复行，避免计数时耗尽 zip 或 CSV 迭代器。
+    rows = [(j, m) for j, m in rows]
     errors = []
     counts = Counter(j for j, m in rows)
     for j in jobs:
@@ -2995,7 +3000,7 @@ for rows, edges in [(cross[:1], allowed), (cross + cross[:1], allowed),
 
 for k, edges in [(1, allowed), (1, limited), (2, limited)]:
     for order in (jobs, jobs[::-1]):
-        results = [violations(list(zip(order, p)), k, edges)
+        results = [violations(zip(order, p), k, edges)
                    for p in permutations(machines)]
         print(order, min((c for err, c in results if not err), default=&quot;无解&quot;))</code></pre>
 <p>前两次分别发现乙出现零次、甲出现两次，第二次还重复占用 B。后两次分别报禁配和治具超用。两种行序均依次得到 8、无解、2。这里用 <code>assert</code> 检查测试是否通过。交付时要显式处理失败状态，因为 Python 的优化模式可以跳过断言。</p>
@@ -3832,8 +3837,10 @@ S_j=\max(D_i+\tau_{ij},a_j),\qquad D_j=S_j+p_j.
 <h2 id="ch17-s12">动手实验</h2>
 <p>先预测第二次反转后的客户 4 到达时刻，再运行。修改 <code>deadline</code> 为 8，判断能否接受第二次改线。</p>
 <pre class="python"><code>def evaluate(route, deadline=4):
-    assert route[0] == route[-1] == 0
-    assert sorted(route[1:-1]) == list(range(1, 6))
+    if len(route) &lt; 2 or route[0] != 0 or route[-1] != 0:
+        raise ValueError(&quot;须从仓库出发并回仓&quot;)
+    if sorted(route[1:-1]) != list(range(1, 6)):
+        raise ValueError(&quot;客户 1 至 5 须各访问一次&quot;)
     distance = 0
     for i, j in zip(route, route[1:]):
         distance += abs(j - i)
