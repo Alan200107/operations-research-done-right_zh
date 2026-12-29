@@ -111,7 +111,9 @@ for title, hours, table in zip(groups[::3], groups[1::3], groups[2::3]):
     cards.append('</section>')
 prep = "## 准备环境" + README.split("## 准备环境")[1].split("## 全书目录")[0]
 refs = "## 实验与复核" + README.split("## 实验与复核")[1].split("## 维护阅读版")[0]
-intro = README.split("## 怎样使用这本书")[1].split("在 GitHub")[0]
+# 阅读版只取导读前两段。仓库的在线与离线入口说明不需要重复显示。
+guide = README.split("## 怎样使用这本书", 1)[1].split("\n## ", 1)[0].strip()
+intro = "\n\n".join(guide.split("\n\n")[:2])
 pages = ''.join(article(file, i) for i, file in enumerate(PAGES))
 template = (HERE / "shell.html").read_text(encoding="utf-8")
 data = dict(TITLE=TITLE, CSS=(HERE / "style.css").read_text(encoding="utf-8"),
