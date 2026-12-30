@@ -111,6 +111,29 @@
     line("判断题 " + options + " 个选项及撤销、" + answers.length + " 个折叠区、7 个滑块、两道诊断及模拟面试评分通过");
   }
 
+  async function mindmap() {
+    const doc=await openReader(), win=doc.defaultView;
+    const before=doc.getElementById("start").hash;
+    await new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(Error("导图入口超时")),4000);
+      win.addEventListener("hashchange",()=>{clearTimeout(timer);resolve();},{once:true});
+      doc.querySelector(".map-entry").click();
+    });
+    const root=doc.querySelector("#map-nodes button");
+    require(root && root.getAttribute("aria-expanded")==="true","未显示根节点");
+    root.querySelector(".map-arrow").click();
+    require(doc.querySelectorAll(".map-node").length===1,"未能收起全图");
+    root.click();
+    const more=doc.getElementById("map-more");
+    for(let i=0;i<5&&!more.disabled;i++) more.click();
+    const nodes=doc.querySelectorAll(".map-node"), links=doc.querySelectorAll("a.map-read");
+    const targets=new Set([...doc.querySelectorAll(".lesson,.lesson h2,.lesson h3")].map(n=>n.id));
+    for(const a of links) require(targets.delete(a.hash.slice(1)),"未知或重复的导图目标 "+a.hash);
+    require(!targets.size && more.disabled,"导图缺少正文入口");
+    require(doc.getElementById("start").hash===before,"展开导图改变了阅读记录");
+    line("思维导图 "+nodes.length+" 个节点、"+links.length+" 个正文入口及展开收起通过");
+  }
+
   async function records() {
     clearTest();
     const doc = await openReader(390);
@@ -143,7 +166,7 @@
     button.disabled = true;
     report.replaceChildren();
     progress.value = 0;
-    progress.max = groups.length + widths.length + 2;
+    progress.max = groups.length + widths.length + 3;
     status.classList.remove("error");
     status.textContent = "正在确认隔离模式…";
     const targets = new Set(), start = performance.now();
@@ -183,6 +206,7 @@
         });
       }
       await step("答题与交互", async () => interactions(await openReader()));
+      await step("思维导图", mindmap);
       await step("存档恢复", records);
     } catch (error) {
       line(error.message, true);

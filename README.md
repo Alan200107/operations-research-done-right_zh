@@ -6,6 +6,16 @@
 
 这本书从这两张工单讲起，逐步加入容量、固定费用、工序顺序、未知需求和停机通知。学完后，你可以把业务规则写成数学模型，用求解器找方案，再从原始数据独立核对可行性、最优性和实际改善。
 
+## 全书思维导图
+
+**[打开横向交互导图](https://alan200107.github.io/operations-research-done-right_zh/#map)** · [在 GitHub 逐层展开](MINDMAP.md)
+
+从「运筹优化」出发，点标题或圆形箭头可展开下一层，再点一次收起。试着沿「数学规划与连续优化 → 从业务问题到数学模型 → 决策变量」查看两个知识点。点击书本图标才会跳转正文，浏览器后退可回到刚才的位置。
+
+[![运筹优化思维导图，已展开第一篇的五章。点击打开交互版](reader/map-preview.png)](https://alan200107.github.io/operations-research-done-right_zh/#map)
+
+在图中拖动可平移，放大、缩小或适应屏幕可调整视野。输入标题关键词并按回车可依次定位匹配项。单文件阅读版离线也能使用，展开和搜索都在本地完成。
+
 ## 怎样使用这本书
 
 建议具备线性代数、微积分、基础概率和 Python 读写能力。沿用 [LLM-done-right_zh](https://github.com/Alan200107/LLM-done-right_zh) 的结构，每章先做 3 道判断题，围绕一个问题读 3 节、6 个知识点。合上解答，独立推导关键一步，运行实验并改一个输入，再做 3 道自测和 1 道面试追问。每道自测可单独展开提示，写出思路后再核对解答。
@@ -140,7 +150,7 @@ Windows 可用 `py -3.12 -m venv .venv` 创建环境，在 PowerShell 中运行 
 
 [R1 复核结果](reader/verification-r1.md)记录了推理吞吐的观测窗口、异常时间表、独立实作基准和移动页面验收。单独复算项目 C 的 12 行基准与 36 次错标测试，运行 `python -m reader.check_serving`。用手排日志检查策略边界，运行 `python -m reader.check_policy`。
 
-正文保存在 `chapters/` 与 `projects/`。阅读和运行例题无需构建。修改 Markdown 后，维护者可在已安装 Pandoc 3.10.1 的环境中执行 `python reader/build.py` 重新生成 `index.html`，用 `python reader/check.py` 检查链接、题目数量、学时和可运行示例。
+正文保存在 `chapters/` 与 `projects/`。阅读和运行例题无需构建。修改 Markdown 后，维护者可在已安装 Pandoc 3.10.1 的环境中执行 `python reader/build.py`，从目录和正文标题同步生成 `index.html` 与 `MINDMAP.md`。运行 `python reader/check.py` 检查链接、导图、题目数量、学时和可运行示例。
 
 在 Chrome、Safari 或 Firefox 中打开[在线自测页](https://alan200107.github.io/operations-research-done-right_zh/reader/check.html)，点击「开始检查」即可核对章节跳转、公式排版、交互和学习记录恢复。自测使用独立的临时存档，结束时自动清除。
 
@@ -148,6 +158,7 @@ Windows 可用 `py -3.12 -m venv .venv` 创建环境，在 PowerShell 中运行 
 
 ```sh
 BROWSER_CHANNEL=chrome node reader/check_browser.cjs https://alan200107.github.io/operations-research-done-right_zh/
+BROWSER_CHANNEL=chrome node reader/check_map.cjs https://alan200107.github.io/operations-research-done-right_zh/
 ```
 
 将命令开头的 `BROWSER_CHANNEL=chrome` 换成 `BROWSER_ENGINE=firefox` 或 `BROWSER_ENGINE=webkit`，可分别使用 Playwright 的 Firefox 或 WebKit。

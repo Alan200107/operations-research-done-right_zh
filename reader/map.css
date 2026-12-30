@@ -1,0 +1,122 @@
+/* 导图使用独立的深色画布，正文保留读者的配色。 */
+.hero .map-entry {display:inline-flex;align-items:center;gap:7px;border:1px solid #7aa294;padding:8px 14px;border-radius:7px;text-decoration:none;font-weight:600}
+.hero .map-entry svg,#map svg:not(#map-lines) {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.hero .map-entry:hover {background:#ffffff12;border-color:currentColor}
+html.map-open {overflow:hidden;overscroll-behavior:none}
+.map-open header,.map-open #side {display:none}
+.map-open .layout,.map-open main {padding:0}
+#map {
+  color-scheme:dark;--dim:#abb5bf;--rim:#41474e;
+  position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;isolation:isolate;
+  color:#f0f3f7;background:#202427;font:14px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  overflow:hidden;user-select:none;-webkit-user-select:none
+}
+#map :focus-visible {outline:2px solid #c3ccff;outline-offset:3px}
+#map button,#map a {display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;background:none;color:inherit;font:inherit;text-decoration:none;padding:0;flex-shrink:0}
+#map button:disabled {cursor:default;opacity:.36}
+#map button:not(.map-toggle):enabled:hover,#map a:hover {color:#fff;background:#ffffff10}
+.map-head,.map-foot,.map-tools,.map-find,.map-depth,.map-zoom,#map-trail,#map-help {display:flex;align-items:center}
+.map-head {width:100%;min-height:68px;padding:12px 24px;gap:20px;border-bottom:1px solid #ffffff12;background:#1d2125}
+#map-title {font:600 18px/1.35 system-ui,sans-serif;margin:0;border-left:1px solid var(--rim);padding-left:20px;white-space:nowrap}
+#map #map-to-book {color:#c1cbd4;border-radius:7px;min-height:36px;padding:0 6px}
+.map-tools {gap:12px;margin-left:auto}
+.map-find,.map-depth,.map-zoom,#map #map-reset {border:1px solid var(--rim);border-radius:10px;background:#2b3035;color:#dce2e8}
+.map-find {width:clamp(210px,19vw,310px);gap:9px;padding:0 11px;color:var(--dim);background:#23282d}
+.map-find:focus-within {border-color:#acbafa}
+#map-search {min-width:0;width:100%;height:36px;border:0;background:none;padding:0;color:white;font-size:14px}
+#map #map-search:focus {outline:none}
+#map-search::placeholder {color:#aab2bb}
+#map-hits {white-space:nowrap;font-size:12px}
+#map #map-next {height:30px;width:26px;margin-right:-7px}
+#map .map-depth button,#map #map-reset {height:36px;font-size:13px;padding:0 12px}
+#map #map-reset {height:38px}
+#map .map-depth button:first-child {border-radius:9px 0 0 9px;border-right:1px solid var(--rim)}
+#map .map-depth button:last-child {border-radius:0 9px 9px 0}
+#map-stage {position:relative;overflow:clip;flex:1;touch-action:none;cursor:grab;overscroll-behavior:none}
+#map #map-stage:focus-visible {outline-offset:-3px}
+#map-world,#map-lines,#map-nodes {position:absolute;top:0;left:0;transform-origin:0 0;overflow:visible}
+#map-world {width:0;height:0}
+#map-lines {fill:none;stroke-linecap:round;pointer-events:none}
+#map-lines path {transition:d .22s ease-out}
+#map-stage.dragging,#map-stage.dragging * {cursor:grabbing!important}
+.map-node {position:absolute;top:0;left:0;display:flex;align-items:center;width:max-content;
+  --node:#3e4751;--edge:#a5b9cf;--badge:#b7c9dc;--arrow:#414952;
+  transition:transform .22s ease-out;line-height:1.4}
+#map-world.smooth {transition:transform .22s ease-out}
+.map-node[data-level="0"] {--node:#505475;--edge:#adb6ff;--arrow:#494d67}
+.map-node[data-level="1"] {--node:#3e4853;--edge:#a7baef;--badge:#bdcdf1;--arrow:#3f4955}
+.map-node[data-level="2"] {--node:#31483f;--edge:#89c7af;--badge:#a6d8c5;--arrow:#344b42}
+.map-node[data-level="3"] {--node:#37465b;--edge:#98b8eb;--badge:#bbd4ff;--arrow:#394860}
+.map-node[data-level="4"] {--node:#504237;--edge:#dbb68a;--badge:#f0cfab}
+.map-face {display:flex;align-items:stretch;min-height:46px;position:relative;max-width:336px;
+  border-radius:8px;box-shadow:inset 0 0 0 1px #ffffff05;background:var(--node);transition:box-shadow .18s,filter .18s}
+.map-node:hover .map-face {filter:brightness(1.14)}
+.map-node.found .map-face {box-shadow:0 0 0 2px #f5cc81,0 0 0 6px #f5cc8118}
+#map button.map-toggle,.map-label {display:flex;align-items:center;justify-content:flex-start;gap:10px;padding:11px 15px;
+  text-align:left;font:600 15px/1.52 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  color:#f5f7f9;min-width:0;flex-shrink:1;overflow-wrap:anywhere}
+#map .map-node[data-level="0"] .map-toggle {font-size:23px;letter-spacing:.04em;padding:15px 23px}
+#map .map-node[data-level="1"] .map-toggle {font-size:16px;padding:12px 16px}
+.map-node[data-level="3"] .map-face,.map-node[data-level="4"] .map-face {max-width:300px}
+.map-num {font:600 12px/1.5 ui-monospace,"SFMono-Regular",Consolas,monospace;color:var(--badge);flex:none}
+#map .map-face:has(.map-read)>:first-child {padding-right:6px}
+#map .map-read {color:var(--badge);padding:0 11px 0 9px;border-radius:0 8px 8px 0}
+#map .map-read svg {width:16px;height:16px}
+#map .map-arrow {position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);
+  display:grid;place-items:center;height:26px;width:26px;border-radius:50%;background:var(--arrow);color:#f5f8fc}
+#map .map-arrow::after {content:"";position:absolute;inset:-7px}
+#map .map-arrow svg {width:16px;height:16px;stroke-width:2.6;transition:transform .15s}
+#map [aria-expanded="true"] .map-arrow svg {transform:rotate(180deg)}
+#map .map-toggle:hover .map-arrow {background:var(--edge);color:#202427}
+.map-node:has(.map-arrow) {padding-right:34px}
+.map-foot {gap:18px;justify-content:space-between;padding:9px 24px max(18px,env(safe-area-inset-bottom));color:var(--dim)}
+#map-help,#map-trail {font-size:13px;gap:12px}
+#map-help span+span:before {content:"·";margin-right:12px}
+#map-trail {gap:3px;min-width:0;overflow:auto;scrollbar-width:none}
+#map #map-trail button {font-size:13px;padding:6px;border-radius:5px;max-width:22vw}
+#map-trail button span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.map-zoom {margin-left:auto;flex:none}
+#map .map-zoom button {width:40px;height:38px}
+#map #map-scale {width:56px;font:500 13px/1.3 ui-monospace,monospace}
+#map #map-fit {border-left:1px solid var(--rim);border-radius:0 10px 10px 0}
+@media(max-width:940px) {
+  .map-tools,.map-head {gap:10px}
+  .map-head {padding:10px 14px;min-height:60px}
+  #map #map-title {padding-left:12px;font-size:16px}
+  #map .map-depth span,#map #map-reset span {display:none}
+  #map .map-depth button,#map #map-reset {padding:0 10px}
+}
+@media(max-width:680px) {
+  #map #map-to-book span {display:none}
+  .map-head {flex-wrap:wrap;gap:5px 6px;padding:7px 10px 9px}
+  #map #map-title {padding-left:6px;border:0}
+  .map-tools {display:contents}
+  .map-find {order:5;width:100%;height:36px}
+  #map-search {font-size:16px}
+  .map-depth {margin-left:auto}
+  #map .map-depth button,#map #map-reset {padding:0 9px}
+  #map .map-node[data-level="0"] .map-toggle {font-size:20px;padding:13px 14px}
+  #map .map-node[data-level="1"] .map-toggle {font-size:15px;padding:13px 12px;gap:8px}
+  #map .map-node .map-face {max-width:min(302px,79vw)}
+  #map .map-node:has(.map-arrow) {padding-right:40px}
+  #map .map-arrow {width:32px;height:32px}
+  .map-foot {flex-wrap:wrap;justify-content:center;gap:8px;padding:4px 10px max(12px,env(safe-area-inset-bottom))}
+  #map-help,#map-trail {justify-content:center;width:100%;font-size:12px;gap:5px;min-height:28px}
+  #map #map-trail {justify-content:flex-start;gap:0}
+  #map #map-trail button {max-width:38vw}
+  #map-help span+span:before {margin-right:5px}
+  #map-help span:last-child {display:none}
+  .map-zoom {margin:0}
+  #map .map-zoom button {width:46px;height:40px}
+}
+@media(max-height:510px) {
+  .map-head {min-height:0;padding-block:4px}
+  .map-foot {padding-block:4px}
+  #map #map-help {display:none}
+  #map .map-zoom button:only-child {margin-left:auto}
+  #map .map-zoom button {height:33px}
+}
+@media(prefers-reduced-motion:reduce) {
+  #map *,#map #map-world.smooth,#map #map-lines path {transition:none}
+}
+@media print {#map {display:none!important}}

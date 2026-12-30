@@ -206,6 +206,129 @@ footer a {max-width:42%}
   h2,h3 {break-after:avoid} tr {break-inside:avoid} pre {white-space:pre-wrap}
   * {color:#111!important;background:white!important}
 }
+
+/* 导图使用独立的深色画布，正文保留读者的配色。 */
+.hero .map-entry {display:inline-flex;align-items:center;gap:7px;border:1px solid #7aa294;padding:8px 14px;border-radius:7px;text-decoration:none;font-weight:600}
+.hero .map-entry svg,#map svg:not(#map-lines) {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.hero .map-entry:hover {background:#ffffff12;border-color:currentColor}
+html.map-open {overflow:hidden;overscroll-behavior:none}
+.map-open header,.map-open #side {display:none}
+.map-open .layout,.map-open main {padding:0}
+#map {
+  color-scheme:dark;--dim:#abb5bf;--rim:#41474e;
+  position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;isolation:isolate;
+  color:#f0f3f7;background:#202427;font:14px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  overflow:hidden;user-select:none;-webkit-user-select:none
+}
+#map :focus-visible {outline:2px solid #c3ccff;outline-offset:3px}
+#map button,#map a {display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;background:none;color:inherit;font:inherit;text-decoration:none;padding:0;flex-shrink:0}
+#map button:disabled {cursor:default;opacity:.36}
+#map button:not(.map-toggle):enabled:hover,#map a:hover {color:#fff;background:#ffffff10}
+.map-head,.map-foot,.map-tools,.map-find,.map-depth,.map-zoom,#map-trail,#map-help {display:flex;align-items:center}
+.map-head {width:100%;min-height:68px;padding:12px 24px;gap:20px;border-bottom:1px solid #ffffff12;background:#1d2125}
+#map-title {font:600 18px/1.35 system-ui,sans-serif;margin:0;border-left:1px solid var(--rim);padding-left:20px;white-space:nowrap}
+#map #map-to-book {color:#c1cbd4;border-radius:7px;min-height:36px;padding:0 6px}
+.map-tools {gap:12px;margin-left:auto}
+.map-find,.map-depth,.map-zoom,#map #map-reset {border:1px solid var(--rim);border-radius:10px;background:#2b3035;color:#dce2e8}
+.map-find {width:clamp(210px,19vw,310px);gap:9px;padding:0 11px;color:var(--dim);background:#23282d}
+.map-find:focus-within {border-color:#acbafa}
+#map-search {min-width:0;width:100%;height:36px;border:0;background:none;padding:0;color:white;font-size:14px}
+#map #map-search:focus {outline:none}
+#map-search::placeholder {color:#aab2bb}
+#map-hits {white-space:nowrap;font-size:12px}
+#map #map-next {height:30px;width:26px;margin-right:-7px}
+#map .map-depth button,#map #map-reset {height:36px;font-size:13px;padding:0 12px}
+#map #map-reset {height:38px}
+#map .map-depth button:first-child {border-radius:9px 0 0 9px;border-right:1px solid var(--rim)}
+#map .map-depth button:last-child {border-radius:0 9px 9px 0}
+#map-stage {position:relative;overflow:clip;flex:1;touch-action:none;cursor:grab;overscroll-behavior:none}
+#map #map-stage:focus-visible {outline-offset:-3px}
+#map-world,#map-lines,#map-nodes {position:absolute;top:0;left:0;transform-origin:0 0;overflow:visible}
+#map-world {width:0;height:0}
+#map-lines {fill:none;stroke-linecap:round;pointer-events:none}
+#map-lines path {transition:d .22s ease-out}
+#map-stage.dragging,#map-stage.dragging * {cursor:grabbing!important}
+.map-node {position:absolute;top:0;left:0;display:flex;align-items:center;width:max-content;
+  --node:#3e4751;--edge:#a5b9cf;--badge:#b7c9dc;--arrow:#414952;
+  transition:transform .22s ease-out;line-height:1.4}
+#map-world.smooth {transition:transform .22s ease-out}
+.map-node[data-level="0"] {--node:#505475;--edge:#adb6ff;--arrow:#494d67}
+.map-node[data-level="1"] {--node:#3e4853;--edge:#a7baef;--badge:#bdcdf1;--arrow:#3f4955}
+.map-node[data-level="2"] {--node:#31483f;--edge:#89c7af;--badge:#a6d8c5;--arrow:#344b42}
+.map-node[data-level="3"] {--node:#37465b;--edge:#98b8eb;--badge:#bbd4ff;--arrow:#394860}
+.map-node[data-level="4"] {--node:#504237;--edge:#dbb68a;--badge:#f0cfab}
+.map-face {display:flex;align-items:stretch;min-height:46px;position:relative;max-width:336px;
+  border-radius:8px;box-shadow:inset 0 0 0 1px #ffffff05;background:var(--node);transition:box-shadow .18s,filter .18s}
+.map-node:hover .map-face {filter:brightness(1.14)}
+.map-node.found .map-face {box-shadow:0 0 0 2px #f5cc81,0 0 0 6px #f5cc8118}
+#map button.map-toggle,.map-label {display:flex;align-items:center;justify-content:flex-start;gap:10px;padding:11px 15px;
+  text-align:left;font:600 15px/1.52 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  color:#f5f7f9;min-width:0;flex-shrink:1;overflow-wrap:anywhere}
+#map .map-node[data-level="0"] .map-toggle {font-size:23px;letter-spacing:.04em;padding:15px 23px}
+#map .map-node[data-level="1"] .map-toggle {font-size:16px;padding:12px 16px}
+.map-node[data-level="3"] .map-face,.map-node[data-level="4"] .map-face {max-width:300px}
+.map-num {font:600 12px/1.5 ui-monospace,"SFMono-Regular",Consolas,monospace;color:var(--badge);flex:none}
+#map .map-face:has(.map-read)>:first-child {padding-right:6px}
+#map .map-read {color:var(--badge);padding:0 11px 0 9px;border-radius:0 8px 8px 0}
+#map .map-read svg {width:16px;height:16px}
+#map .map-arrow {position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);
+  display:grid;place-items:center;height:26px;width:26px;border-radius:50%;background:var(--arrow);color:#f5f8fc}
+#map .map-arrow::after {content:"";position:absolute;inset:-7px}
+#map .map-arrow svg {width:16px;height:16px;stroke-width:2.6;transition:transform .15s}
+#map [aria-expanded="true"] .map-arrow svg {transform:rotate(180deg)}
+#map .map-toggle:hover .map-arrow {background:var(--edge);color:#202427}
+.map-node:has(.map-arrow) {padding-right:34px}
+.map-foot {gap:18px;justify-content:space-between;padding:9px 24px max(18px,env(safe-area-inset-bottom));color:var(--dim)}
+#map-help,#map-trail {font-size:13px;gap:12px}
+#map-help span+span:before {content:"·";margin-right:12px}
+#map-trail {gap:3px;min-width:0;overflow:auto;scrollbar-width:none}
+#map #map-trail button {font-size:13px;padding:6px;border-radius:5px;max-width:22vw}
+#map-trail button span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.map-zoom {margin-left:auto;flex:none}
+#map .map-zoom button {width:40px;height:38px}
+#map #map-scale {width:56px;font:500 13px/1.3 ui-monospace,monospace}
+#map #map-fit {border-left:1px solid var(--rim);border-radius:0 10px 10px 0}
+@media(max-width:940px) {
+  .map-tools,.map-head {gap:10px}
+  .map-head {padding:10px 14px;min-height:60px}
+  #map #map-title {padding-left:12px;font-size:16px}
+  #map .map-depth span,#map #map-reset span {display:none}
+  #map .map-depth button,#map #map-reset {padding:0 10px}
+}
+@media(max-width:680px) {
+  #map #map-to-book span {display:none}
+  .map-head {flex-wrap:wrap;gap:5px 6px;padding:7px 10px 9px}
+  #map #map-title {padding-left:6px;border:0}
+  .map-tools {display:contents}
+  .map-find {order:5;width:100%;height:36px}
+  #map-search {font-size:16px}
+  .map-depth {margin-left:auto}
+  #map .map-depth button,#map #map-reset {padding:0 9px}
+  #map .map-node[data-level="0"] .map-toggle {font-size:20px;padding:13px 14px}
+  #map .map-node[data-level="1"] .map-toggle {font-size:15px;padding:13px 12px;gap:8px}
+  #map .map-node .map-face {max-width:min(302px,79vw)}
+  #map .map-node:has(.map-arrow) {padding-right:40px}
+  #map .map-arrow {width:32px;height:32px}
+  .map-foot {flex-wrap:wrap;justify-content:center;gap:8px;padding:4px 10px max(12px,env(safe-area-inset-bottom))}
+  #map-help,#map-trail {justify-content:center;width:100%;font-size:12px;gap:5px;min-height:28px}
+  #map #map-trail {justify-content:flex-start;gap:0}
+  #map #map-trail button {max-width:38vw}
+  #map-help span+span:before {margin-right:5px}
+  #map-help span:last-child {display:none}
+  .map-zoom {margin:0}
+  #map .map-zoom button {width:46px;height:40px}
+}
+@media(max-height:510px) {
+  .map-head {min-height:0;padding-block:4px}
+  .map-foot {padding-block:4px}
+  #map #map-help {display:none}
+  #map .map-zoom button:only-child {margin-left:auto}
+  #map .map-zoom button {height:33px}
+}
+@media(prefers-reduced-motion:reduce) {
+  #map *,#map #map-world.smooth,#map #map-lines path {transition:none}
+}
+@media print {#map {display:none!important}}
 </style>
 </head>
 <body>
@@ -222,7 +345,7 @@ footer a {max-width:42%}
   <input class="js" id="search" type="search" placeholder="搜索章节、概念或例题">
   <p id="hits" role="status" hidden></p>
   <nav aria-label="全书目录">
-    <div class="links"><a href="#home">全书目录</a><a href="#setup">准备环境</a><a href="#fast">快速路线</a><a href="#challenge">独立实作</a><a href="#record" class="js">学习记录</a><a href="#resources">代码与资料</a></div>
+    <div class="links"><a href="#home">全书目录</a><a class="js" href="#map">思维导图</a><a href="#fast">快速路线</a><a href="#challenge">独立实作</a><a href="#setup">准备环境</a><a href="#resources">代码与资料</a><a href="#record" class="js">学习记录</a></div>
     <section><h3>第一篇　数学规划与连续优化</h3><a href="#ch01"><i>01</i><span>从业务问题到数学模型</span></a><a href="#ch02"><i>02</i><span>线性规划的几何与求解</span></a><a href="#ch03"><i>03</i><span>对偶理论与最优性证书</span></a><a href="#ch04"><i>04</i><span>影子价格与敏感性分析</span></a><a href="#ch05"><i>05</i><span>凸优化、KKT 条件与二次规划</span></a></section><section><h3>第二篇　组合优化与网络结构</h3><a href="#ch06"><i>06</i><span>二分匹配与最小费用指派</span></a><a href="#ch07"><i>07</i><span>最大流与最小割</span></a><a href="#ch08"><i>08</i><span>残量网络与最小费用流</span></a><a href="#ch09"><i>09</i><span>全幺模性与整数间隙</span></a></section><section><h3>第三篇　整数规划与求解器工程</h3><a href="#ch10"><i>10</i><span>混合整数规划与强建模</span></a><a href="#ch11"><i>11</i><span>分支定界与最优性间隙</span></a><a href="#ch12"><i>12</i><span>割平面与列生成</span></a><a href="#ch13"><i>13</i><span>不可行诊断与独立验解</span></a><a href="#ch14"><i>14</i><span>商业求解器与模型性能分析</span></a></section><section><h3>第四篇　排程与路径优化</h3><a href="#ch15"><i>15</i><span>排程理论与目标选择</span></a><a href="#ch16"><i>16</i><span>约束规划与 CP-SAT</span></a><a href="#ch17"><i>17</i><span>车辆路径与局部搜索</span></a></section><section><h3>第五篇　不确定性与序贯决策</h3><a href="#ch18"><i>18</i><span>报童模型与预测损失</span></a><a href="#ch19"><i>19</i><span>动态规划与容量机会成本</span></a><a href="#ch20"><i>20</i><span>随机规划与鲁棒优化</span></a></section><section><h3>第六篇　动态优化与系统评估</h3><a href="#ch21"><i>21</i><span>离散事件与动态重排</span></a><a href="#ch22"><i>22</i><span>策略回放与实验评估</span></a></section><section><h3>第七篇　行业应用与求职项目</h3><a href="#cA"><i>A</i><span>工业排程、性能比较与独立验证</span></a><a href="#cB"><i>B</i><span>航空货运与多维容量决策</span></a><a href="#cC"><i>C</i><span>LLM 推理调度与排队系统仿真</span></a></section>
   </nav>
 </aside>
@@ -232,7 +355,7 @@ footer a {max-width:42%}
     <div class="eyebrow">OPERATIONS RESEARCH　 /　中文教材</div>
     <h1>运筹优化的数学原理<br>与求职实战</h1>
     <p>两张工单分给两台机器。先挑最便宜的位置要花 101 元，交换一下只花 4 元。你能证明没有更便宜的排法吗？</p>
-    <div class="actions"><a class="primary" id="start" href="#ch01">开始阅读 →</a><a href="#setup">配置环境</a></div>
+    <div class="actions"><a class="primary" id="start" href="#ch01">开始阅读 →</a><a class="js map-entry" href="#map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h2c4 0 3-7 7-7h1M9 12c4 0 3 7 7 7h1"/><circle cx="4" cy="12" r="3"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/></svg>思维导图</a><a href="#setup">配置环境</a></div>
     <div class="diagram">
       <svg viewBox="0 0 235 160" role="img" aria-label="两张工单到两台机台的指派图">
         <g stroke="currentColor" stroke-width="2" fill="none">
@@ -316,6 +439,54 @@ footer a {max-width:42%}
   <section class="part"><h2>第一篇　数学规划与连续优化<small>10 小时</small></h2><a href="#ch01"><i>01</i><div><strong>从业务问题到数学模型</strong><span>找出贪心指派花 101、最优指派花 4 的原因</span></div><small>1 h</small></a><a href="#ch02"><i>02</i><div><strong>线性规划的几何与求解</strong><span>画可行域，区分最优边、无界和不可行</span></div><small>2 h</small></a><a href="#ch03"><i>03</i><div><strong>对偶理论与最优性证书</strong><span>写出与可行成本相等的下界，拦住同价伪解</span></div><small>2.5 h</small></a><a href="#ch04"><i>04</i><div><strong>影子价格与敏感性分析</strong><span>算清多买五小时产能最多值多少钱</span></div><small>1.5 h</small></a><a href="#ch05"><i>05</i><div><strong>凸优化、KKT 条件与二次规划</strong><span>推导两资产有效前沿，复查收益门槛的乘子</span></div><small>3 h</small></a></section><section class="part"><h2>第二篇　组合优化与网络结构<small>7 小时</small></h2><a href="#ch06"><i>06</i><div><strong>二分匹配与最小费用指派</strong><span>定位资格缺口，给出指派与价格证书</span></div><small>1 h</small></a><a href="#ch07"><i>07</i><div><strong>最大流与最小割</strong><span>用同值的流和割证明瓶颈</span></div><small>1.5 h</small></a><a href="#ch08"><i>08</i><div><strong>残量网络与最小费用流</strong><span>沿残量环撤回旧订单，核对费用变化</span></div><small>2 h</small></a><a href="#ch09"><i>09</i><div><strong>全幺模性与整数间隙</strong><span>解释一套治具如何使整数性失效</span></div><small>2.5 h</small></a></section><section class="part"><h2>第三篇　整数规划与求解器工程<small>15 小时</small></h2><a href="#ch10"><i>10</i><div><strong>混合整数规划与强建模</strong><span>为启用开关选择有效且紧的上界</span></div><small>3 h</small></a><a href="#ch11"><i>11</i><div><strong>分支定界与最优性间隙</strong><span>读搜索树，说明超时时最多损失多少</span></div><small>3 h</small></a><a href="#ch12"><i>12</i><div><strong>割平面与列生成</strong><span>推导有效割，找到值得加入的装载方案</span></div><small>2 h</small></a><a href="#ch13"><i>13</i><div><strong>不可行诊断与独立验解</strong><span>追溯冲突，构造会被检查器拒绝的坏解</span></div><small>4 h</small></a><a href="#ch14"><i>14</i><div><strong>商业求解器与模型性能分析</strong><span>对照四种启用模型，解释日志里的 18、42 和 48</span></div><small>3 h</small></a></section><section class="part"><h2>第四篇　排程与路径优化<small>8 小时</small></h2><a href="#ch15"><i>15</i><div><strong>排程理论与目标选择</strong><span>用交换论证区分总完工时间与最大延迟</span></div><small>2 h</small></a><a href="#ch16"><i>16</i><div><strong>约束规划与 CP-SAT</strong><span>建立 CP-SAT 模型，复查机台与治具时间线</span></div><small>5 h</small></a><a href="#ch17"><i>17</i><div><strong>车辆路径与局部搜索</strong><span>反转路径片段并逐站检查时间窗</span></div><small>1 h</small></a></section><section class="part"><h2>第五篇　不确定性与序贯决策<small>6 小时</small></h2><a href="#ch18"><i>18</i><div><strong>报童模型与预测损失</strong><span>用缺货与积压代价选订货分位数</span></div><small>2 h</small></a><a href="#ch19"><i>19</i><div><strong>动态规划与容量机会成本</strong><span>从后向前算出今天的最低可接受报价</span></div><small>2 h</small></a><a href="#ch20"><i>20</i><div><strong>随机规划与鲁棒优化</strong><span>计算信息价值，比较平均与最坏支出</span></div><small>2 h</small></a></section><section class="part"><h2>第六篇　动态优化与系统评估<small>3 小时</small></h2><a href="#ch21"><i>21</i><div><strong>离散事件与动态重排</strong><span>冻结已执行工序，检查停机和插单后的旧计划</span></div><small>2 h</small></a><a href="#ch22"><i>22</i><div><strong>策略回放与实验评估</strong><span>按情景比较改善，单列超时、回退与失败</span></div><small>1 h</small></a></section><section class="part"><h2>第七篇　行业应用与求职项目<small>19 小时</small></h2><a href="#cA"><i>A</i><div><strong>工业排程、性能比较与独立验证</strong><span>四种工单规模对照五种算法，用穷举和独立检查器验解</span></div><small>13 h</small></a><a href="#cB"><i>B</i><div><strong>航空货运与多维容量决策</strong><span>综合案例，核算同时占用载重与体积的机会成本</span></div><small>1 h</small></a><a href="#cC"><i>C</i><div><strong>LLM 推理调度与排队系统仿真</strong><span>用同一组请求比较等待保护、组批与尾部延迟</span></div><small>5 h</small></a></section>
   <footer><a href="#resources">代码与资料</a><a href="#setup">准备环境 →</a></footer>
 </section>
+<section class="page js" id="map" data-name="思维导图" aria-labelledby="map-title">
+  <div class="map-head">
+    <a id="map-to-book" href="#home" title="返回全书目录" aria-label="返回全书目录">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>全书目录</span>
+    </a>
+    <h1 id="map-title">思维导图</h1>
+    <div class="map-tools">
+      <div class="map-find">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.75"/><path d="m16 16 5 5"/></svg>
+        <input id="map-search" type="search" placeholder="查找知识点" aria-label="查找导图节点，回车定位" autocomplete="off" enterkeyhint="search">
+        <span id="map-hits" role="status"></span>
+        <button type="button" id="map-next" title="下一个匹配项（回车）" aria-label="下一个匹配项" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg>
+        </button>
+      </div>
+      <div class="map-depth">
+        <button id="map-less" title="收起一层" aria-label="收起一层">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 6-6 6 6 6m6-12-6 6 6 6"/></svg><span>收起一层</span>
+        </button>
+        <button id="map-more" title="展开一层" aria-label="展开一层">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 6 6-6 6m6-12 6 6-6 6"/></svg><span>展开一层</span>
+        </button>
+      </div>
+      <button id="map-reset" title="恢复初始导图" aria-label="恢复初始导图">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4v6h6M4 10a8.3 8.3 0 1 1 .5 6"/></svg><span>重置</span>
+      </button>
+    </div>
+  </div>
+  <div id="map-stage" tabindex="0" role="region" aria-label="运筹优化思维导图，可拖动和缩放" aria-describedby="map-help">
+    <div id="map-world">
+      <svg id="map-lines" aria-hidden="true" width="1" height="1"></svg>
+      <div id="map-nodes"></div>
+    </div>
+  </div>
+  <div class="map-foot">
+    <div id="map-help">
+      <span>点标题或箭头展开、收起</span><span>点书本读原文</span><span>拖动画布平移</span>
+    </div>
+    <nav id="map-trail" aria-label="回到上级节点" hidden></nav>
+    <div class="map-zoom">
+      <button id="map-minus" aria-label="缩小" title="缩小"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      <button id="map-scale" title="恢复 100% 缩放" aria-label="恢复原始大小">100%</button>
+      <button id="map-plus" aria-label="放大" title="放大"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+      <button id="map-fit" title="让所有可见节点适应屏幕" aria-label="适应屏幕"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </div>
+</section>
+
 <section id="fast" class="page sprint" data-name="快速路线">
   <div class="eyebrow">快速路线　 /　第一周选学</div>
   <h1>8 小时，准备一场运筹面试</h1>
@@ -6021,6 +6192,7 @@ for kv in (80, 120, 192):
     if (/^c[ABC]-s\d+$/.test(id) && !document.getElementById(id)) id=id.slice(0,2);
     const target=id ? document.getElementById(id) : null;
     const page=target?.closest(".page") || $("#home");
+    document.documentElement.classList.toggle("map-open",page.id==="map");
     pages.forEach(p=>p.hidden=p!==page);
     all("aside a").forEach(a=>{
       if(a.hash==="#"+page.id) a.setAttribute("aria-current","page");
@@ -6042,6 +6214,361 @@ for kv in (80, 120, 192):
   document.documentElement.classList.add("ready");
   window.addEventListener("hashchange",go);
   updateView(); go();
+})();
+</script>
+<script id="map-data" type="application/json">{"label":"运筹优化","children":[{"num":"01","label":"数学规划与连续优化","children":[{"num":"01","label":"从业务问题到数学模型","target":"ch01","children":[{"target":"ch01-s3","num":"1.1","label":"决策变量","children":[{"target":"ch01-s4","num":"1.1.1","label":"工单与机台的索引"},{"target":"ch01-s5","num":"1.1.2","label":"可选与禁配的组合"}]},{"target":"ch01-s6","num":"1.2","label":"约束","children":[{"target":"ch01-s7","num":"1.2.1","label":"每单恰做一次"},{"target":"ch01-s8","num":"1.2.2","label":"每台至多接一单"}]},{"target":"ch01-s9","num":"1.3","label":"对照","children":[{"target":"ch01-s10","num":"1.3.1","label":"顺序贪心"},{"target":"ch01-s11","num":"1.3.2","label":"Python 排列枚举"}]},{"label":"练习与面试","children":[{"target":"ch01-s2","label":"先做判断"},{"target":"ch01-s12","label":"动手实验"},{"target":"ch01-s13","label":"课后自测"},{"target":"ch01-s14","label":"面试追问"}]}]},{"num":"02","label":"线性规划的几何与求解","target":"ch02","children":[{"target":"ch02-s3","num":"2.1","label":"建模","children":[{"target":"ch02-s4","num":"2.1.1","label":"连续变量与单位"},{"target":"ch02-s5","num":"2.1.2","label":"目标函数和可行域"}]},{"target":"ch02-s6","num":"2.2","label":"几何","children":[{"target":"ch02-s7","num":"2.2.1","label":"极点与基本可行解"},{"target":"ch02-s8","num":"2.2.2","label":"单一最优解与最优面"}]},{"target":"ch02-s9","num":"2.3","label":"求解","children":[{"target":"ch02-s10","num":"2.3.1","label":"检查求解状态"},{"target":"ch02-s11","num":"2.3.2","label":"用 linprog 核对残差"}]},{"label":"练习与面试","children":[{"target":"ch02-s2","label":"先做判断"},{"target":"ch02-s12","label":"动手实验"},{"target":"ch02-s13","label":"课后自测"},{"target":"ch02-s14","label":"面试追问"}]}]},{"num":"03","label":"对偶理论与最优性证书","target":"ch03","children":[{"target":"ch03-s3","num":"3.1","label":"构造下界","children":[{"target":"ch03-s4","num":"3.1.1","label":"给不等式分配非负权重"},{"target":"ch03-s5","num":"3.1.2","label":"弱对偶与寻找最好的下界"}]},{"target":"ch03-s6","num":"3.2","label":"取得下界","children":[{"target":"ch03-s7","num":"3.2.1","label":"强对偶在什么条件下成立"},{"target":"ch03-s8","num":"3.2.2","label":"互补松弛从价差中出现"}]},{"target":"ch03-s9","num":"3.3","label":"验证证书","children":[{"target":"ch03-s10","num":"3.3.1","label":"分开核对两侧可行性"},{"target":"ch03-s11","num":"3.3.2","label":"目标同值与剩余误差"}]},{"label":"练习与面试","children":[{"target":"ch03-s2","label":"先做判断"},{"target":"ch03-s12","label":"动手实验"},{"target":"ch03-s13","label":"课后自测"},{"target":"ch03-s14","label":"面试追问"}]}]},{"num":"04","label":"影子价格与敏感性分析","target":"ch04","children":[{"target":"ch04-s3","num":"4.1","label":"容量变化","children":[{"target":"ch04-s4","num":"4.1.1","label":"扰动约束的右端项"},{"target":"ch04-s5","num":"4.1.2","label":"最优值函数"}]},{"target":"ch04-s6","num":"4.2","label":"边际价值","children":[{"target":"ch04-s7","num":"4.2.1","label":"影子价格能用多远"},{"target":"ch04-s8","num":"4.2.2","label":"折点的左右两侧"}]},{"target":"ch04-s9","num":"4.3","label":"购买决策","children":[{"target":"ch04-s10","num":"4.3.1","label":"分段线性的加班费"},{"target":"ch04-s11","num":"4.3.2","label":"整批购买的增量成本"}]},{"label":"练习与面试","children":[{"target":"ch04-s2","label":"先做判断"},{"target":"ch04-s12","label":"动手实验"},{"target":"ch04-s13","label":"课后自测"},{"target":"ch04-s14","label":"面试追问"}]}]},{"num":"05","label":"凸优化、KKT 条件与二次规划","target":"ch05","children":[{"target":"ch05-s3","num":"5.1","label":"凸性与全局最优","children":[{"target":"ch05-s4","num":"5.1.1","label":"沿一条线段检查目标"},{"target":"ch05-s5","num":"5.1.2","label":"从 Hessian 到组合方差"}]},{"target":"ch05-s6","num":"5.2","label":"拉格朗日对偶与 KKT 条件","children":[{"target":"ch05-s7","num":"5.2.1","label":"从下界得到四组条件"},{"target":"ch05-s8","num":"5.2.2","label":"何时可以要求乘子存在"}]},{"target":"ch05-s9","num":"5.3","label":"均值与方差的取舍","children":[{"target":"ch05-s10","num":"5.3.1","label":"化成单变量二次规划"},{"target":"ch05-s11","num":"5.3.2","label":"用乘子解释门槛的成本"}]},{"label":"练习与面试","children":[{"target":"ch05-s2","label":"先做判断"},{"target":"ch05-s12","label":"动手实验"},{"target":"ch05-s13","label":"课后自测"},{"target":"ch05-s14","label":"面试追问"}]}]}]},{"num":"02","label":"组合优化与网络结构","children":[{"num":"06","label":"二分匹配与最小费用指派","target":"ch06","children":[{"target":"ch06-s3","num":"6.1","label":"可行性","children":[{"target":"ch06-s4","num":"6.1.1","label":"从资格图到匹配"},{"target":"ch06-s5","num":"6.1.2","label":"Hall 条件与缺额集合"}]},{"target":"ch06-s6","num":"6.2","label":"最优性","children":[{"target":"ch06-s7","num":"6.2.1","label":"用行列价格给出下界"},{"target":"ch06-s8","num":"6.2.2","label":"从成本表构造同值价格"}]},{"target":"ch06-s9","num":"6.3","label":"缺口处理","children":[{"target":"ch06-s10","num":"6.3.1","label":"把认证给最需要的组合"},{"target":"ch06-s11","num":"6.3.2","label":"用两条独立路径验算"}]},{"label":"练习与面试","children":[{"target":"ch06-s2","label":"先做判断"},{"target":"ch06-s12","label":"动手实验"},{"target":"ch06-s13","label":"课后自测"},{"target":"ch06-s14","label":"面试追问"}]}]},{"num":"07","label":"最大流与最小割","target":"ch07","children":[{"target":"ch07-s3","num":"7.1","label":"容量网络","children":[{"target":"ch07-s4","num":"7.1.1","label":"流量守恒与目标"},{"target":"ch07-s5","num":"7.1.2","label":"怎样限制一整台机器"}]},{"target":"ch07-s6","num":"7.2","label":"增广","children":[{"target":"ch07-s7","num":"7.2.1","label":"残量网络与反向边"},{"target":"ch07-s8","num":"7.2.2","label":"最大流最小割定理"}]},{"target":"ch07-s9","num":"7.3","label":"瓶颈","children":[{"target":"ch07-s10","num":"7.3.1","label":"从可达集恢复割"},{"target":"ch07-s11","num":"7.3.2","label":"同时存在多个最小割"}]},{"label":"练习与面试","children":[{"target":"ch07-s2","label":"先做判断"},{"target":"ch07-s12","label":"动手实验"},{"target":"ch07-s13","label":"课后自测"},{"target":"ch07-s14","label":"面试追问"}]}]},{"num":"08","label":"残量网络与最小费用流","target":"ch08","children":[{"target":"ch08-s3","num":"8.1","label":"调拨网络","children":[{"target":"ch08-s4","num":"8.1.1","label":"节点势与边费用"},{"target":"ch08-s5","num":"8.1.2","label":"反向边与负费用"}]},{"target":"ch08-s6","num":"8.2","label":"费用流","children":[{"target":"ch08-s7","num":"8.2.1","label":"容量与供需平衡"},{"target":"ch08-s8","num":"8.2.2","label":"残量网络的负环判据"}]},{"target":"ch08-s9","num":"8.3","label":"优化","children":[{"target":"ch08-s10","num":"8.3.1","label":"沿负环调整一单位"},{"target":"ch08-s11","num":"8.3.2","label":"用约化成本检查最优性"}]},{"label":"练习与面试","children":[{"target":"ch08-s2","label":"先做判断"},{"target":"ch08-s12","label":"动手实验"},{"target":"ch08-s13","label":"课后自测"},{"target":"ch08-s14","label":"面试追问"}]}]},{"num":"09","label":"全幺模性与整数间隙","target":"ch09","children":[{"target":"ch09-s3","num":"9.1","label":"指派多面体","children":[{"target":"ch09-s4","num":"9.1.1","label":"置换矩阵与双随机矩阵"},{"target":"ch09-s5","num":"9.1.2","label":"整数极点与分数最优解"}]},{"target":"ch09-s6","num":"9.2","label":"全幺模性","children":[{"target":"ch09-s7","num":"9.2.1","label":"关联矩阵的子式判据"},{"target":"ch09-s8","num":"9.2.2","label":"整数右端项如何保证整数极点"}]},{"target":"ch09-s9","num":"9.3","label":"反例","children":[{"target":"ch09-s10","num":"9.3.1","label":"共享治具产生的分数极点"},{"target":"ch09-s11","num":"9.3.2","label":"整数间隙与资源估值"}]},{"label":"练习与面试","children":[{"target":"ch09-s2","label":"先做判断"},{"target":"ch09-s12","label":"动手实验"},{"target":"ch09-s13","label":"课后自测"},{"target":"ch09-s14","label":"面试追问"}]}]}]},{"num":"03","label":"整数规划与求解器工程","children":[{"num":"10","label":"混合整数规划与强建模","target":"ch10","children":[{"target":"ch10-s3","num":"10.1","label":"混合整数规划","children":[{"target":"ch10-s4","num":"10.1.1","label":"二元开关"},{"target":"ch10-s5","num":"10.1.2","label":"固定费用与变动费用"}]},{"target":"ch10-s6","num":"10.2","label":"逻辑约束","children":[{"target":"ch10-s7","num":"10.2.1","label":"从容量推导 x≤Mz"},{"target":"ch10-s8","num":"10.2.2","label":"蕴含与等价"}]},{"target":"ch10-s9","num":"10.3","label":"松弛强度","children":[{"target":"ch10-s10","num":"10.3.1","label":"整数域与连续域"},{"target":"ch10-s11","num":"10.3.2","label":"用 milp 比较上下界"}]},{"label":"练习与面试","children":[{"target":"ch10-s2","label":"先做判断"},{"target":"ch10-s12","label":"动手实验"},{"target":"ch10-s13","label":"课后自测"},{"target":"ch10-s14","label":"面试追问"}]}]},{"num":"11","label":"分支定界与最优性间隙","target":"ch11","children":[{"target":"ch11-s3","num":"11.1","label":"分支","children":[{"target":"ch11-s4","num":"11.1.1","label":"选择分数变量"},{"target":"ch11-s5","num":"11.1.2","label":"构造互斥子问题"}]},{"target":"ch11-s6","num":"11.2","label":"定界","children":[{"target":"ch11-s7","num":"11.2.1","label":"当前可行解与全局下界"},{"target":"ch11-s8","num":"11.2.2","label":"不可行、界支配与整数剪枝"}]},{"target":"ch11-s9","num":"11.3","label":"停止","children":[{"target":"ch11-s10","num":"11.3.1","label":"绝对与相对间隙"},{"target":"ch11-s11","num":"11.3.2","label":"超时找到可行解、超时未找到可行解与已证不可行"}]},{"label":"练习与面试","children":[{"target":"ch11-s2","label":"先做判断"},{"target":"ch11-s12","label":"动手实验"},{"target":"ch11-s13","label":"课后自测"},{"target":"ch11-s14","label":"面试追问"}]}]},{"num":"12","label":"割平面与列生成","target":"ch12","children":[{"target":"ch12-s3","num":"12.1","label":"加约束","children":[{"target":"ch12-s4","num":"12.1.1","label":"整数凸包与有效不等式"},{"target":"ch12-s5","num":"12.1.2","label":"聚合取整与背包覆盖割"}]},{"target":"ch12-s6","num":"12.2","label":"加变量","children":[{"target":"ch12-s7","num":"12.2.1","label":"装载模式与受限主问题"},{"target":"ch12-s8","num":"12.2.2","label":"用对偶价格寻找改进列"}]},{"target":"ch12-s9","num":"12.3","label":"停止依据","children":[{"target":"ch12-s10","num":"12.3.1","label":"分离与定价"},{"target":"ch12-s11","num":"12.3.2","label":"完整松弛最优与整数最优的区别"}]},{"label":"练习与面试","children":[{"target":"ch12-s2","label":"先做判断"},{"target":"ch12-s12","label":"动手实验"},{"target":"ch12-s13","label":"课后自测"},{"target":"ch12-s14","label":"面试追问"}]}]},{"num":"13","label":"不可行诊断与独立验解","target":"ch13","children":[{"target":"ch13-s3","num":"13.1","label":"数据核对","children":[{"target":"ch13-s4","num":"13.1.1","label":"单位与数值容差"},{"target":"ch13-s5","num":"13.1.2","label":"原始工单与模型索引"}]},{"target":"ch13-s6","num":"13.2","label":"冲突诊断","children":[{"target":"ch13-s7","num":"13.2.1","label":"手查冲突约束"},{"target":"ch13-s8","num":"13.2.2","label":"用小例逐条放宽约束"}]},{"target":"ch13-s9","num":"13.3","label":"回归测试","children":[{"target":"ch13-s10","num":"13.3.1","label":"从原表重算约束与成本"},{"target":"ch13-s11","num":"13.3.2","label":"小例穷举与置换测试"}]},{"label":"练习与面试","children":[{"target":"ch13-s2","label":"先做判断"},{"target":"ch13-s12","label":"动手实验"},{"target":"ch13-s13","label":"课后自测"},{"target":"ch13-s14","label":"面试追问"}]}]},{"num":"14","label":"商业求解器与模型性能分析","target":"ch14","children":[{"target":"ch14-s3","num":"14.1","label":"把生产规则写成四种模型","children":[{"target":"ch14-s4","num":"14.1.1","label":"先固定可核对的输入"},{"target":"ch14-s5","num":"14.1.2","label":"从蕴含到指示约束"}]},{"target":"ch14-s6","num":"14.2","label":"分清三个数的来源","children":[{"target":"ch14-s7","num":"14.2.1","label":"自己构造连续松弛"},{"target":"ch14-s8","num":"14.2.2","label":"对照真实搜索日志"}]},{"target":"ch14-s9","num":"14.3","label":"从返回状态到可交付结果","children":[{"target":"ch14-s10","num":"14.3.1","label":"限时、可行性与残差"},{"target":"ch14-s11","num":"14.3.2","label":"用 IIS 定位冲突"}]},{"label":"练习与面试","children":[{"target":"ch14-s2","label":"先做判断"},{"target":"ch14-s12","label":"动手实验"},{"target":"ch14-s13","label":"课后自测"},{"target":"ch14-s14","label":"面试追问"}]}]}]},{"num":"04","label":"排程与路径优化","children":[{"num":"15","label":"排程理论与目标选择","target":"ch15","children":[{"target":"ch15-s3","num":"15.1","label":"指标","children":[{"target":"ch15-s4","num":"15.1.1","label":"完工时间与延迟"},{"target":"ch15-s5","num":"15.1.2","label":"拖期与按时率"}]},{"target":"ch15-s6","num":"15.2","label":"交换论证","children":[{"target":"ch15-s7","num":"15.2.1","label":"最短工时优先"},{"target":"ch15-s8","num":"15.2.2","label":"最早交期优先"}]},{"target":"ch15-s9","num":"15.3","label":"假设变化","children":[{"target":"ch15-s10","num":"15.3.1","label":"不同到达时刻"},{"target":"ch15-s11","num":"15.3.2","label":"等待急单与主动空闲"}]},{"label":"练习与面试","children":[{"target":"ch15-s2","label":"先做判断"},{"target":"ch15-s12","label":"动手实验"},{"target":"ch15-s13","label":"课后自测"},{"target":"ch15-s14","label":"面试追问"}]}]},{"num":"16","label":"约束规划与 CP-SAT","target":"ch16","children":[{"target":"ch16-s3","num":"16.1","label":"工序关系","children":[{"target":"ch16-s4","num":"16.1.1","label":"固定机台与工时"},{"target":"ch16-s5","num":"16.1.2","label":"前序完工后才能开工"}]},{"target":"ch16-s6","num":"16.2","label":"CP-SAT","children":[{"target":"ch16-s7","num":"16.2.1","label":"NoOverlap 与机台互斥"},{"target":"ch16-s8","num":"16.2.2","label":"单套治具的共享时间线"}]},{"target":"ch16-s9","num":"16.3","label":"验解","children":[{"target":"ch16-s10","num":"16.3.1","label":"区间相接与重叠"},{"target":"ch16-s11","num":"16.3.2","label":"按资源扫描冲突"}]},{"label":"练习与面试","children":[{"target":"ch16-s2","label":"先做判断"},{"target":"ch16-s12","label":"动手实验"},{"target":"ch16-s13","label":"课后自测"},{"target":"ch16-s14","label":"面试追问"}]}]},{"num":"17","label":"车辆路径与局部搜索","target":"ch17","children":[{"target":"ch17-s3","num":"17.1","label":"查路线","children":[{"target":"ch17-s4","num":"17.1.1","label":"从旅行商到车辆路径"},{"target":"ch17-s5","num":"17.1.2","label":"补上连通性"}]},{"target":"ch17-s6","num":"17.2","label":"查时刻","children":[{"target":"ch17-s7","num":"17.2.1","label":"窗口约束的是哪一刻"},{"target":"ch17-s8","num":"17.2.2","label":"倒推还能等多久"}]},{"target":"ch17-s9","num":"17.3","label":"试改线","children":[{"target":"ch17-s10","num":"17.3.1","label":"2-opt 反转"},{"target":"ch17-s11","num":"17.3.2","label":"怎样接受候选"}]},{"label":"练习与面试","children":[{"target":"ch17-s2","label":"先做判断"},{"target":"ch17-s12","label":"动手实验"},{"target":"ch17-s13","label":"课后自测"},{"target":"ch17-s14","label":"面试追问"}]}]}]},{"num":"05","label":"不确定性与序贯决策","children":[{"num":"18","label":"报童模型与预测损失","target":"ch18","children":[{"target":"ch18-s3","num":"18.1","label":"把利润写成两种损失","children":[{"target":"ch18-s4","num":"18.1.1","label":"一件卖不掉，损失究竟多大"},{"target":"ch18-s5","num":"18.1.2","label":"售罄怎样造成需求的右删失"}]},{"target":"ch18-s6","num":"18.2","label":"再订一件的收益","children":[{"target":"ch18-s7","num":"18.2.1","label":"从边际差分推出临界分位数"},{"target":"ch18-s8","num":"18.2.2","label":"何时有整段并列最优"}]},{"target":"ch18-s9","num":"18.3","label":"用决策代价检验预测","children":[{"target":"ch18-s10","num":"18.3.1","label":"误差更小的预测为何会输"},{"target":"ch18-s11","num":"18.3.2","label":"从一个数字回到一项采购建议"}]},{"label":"练习与面试","children":[{"target":"ch18-s2","label":"先做判断"},{"target":"ch18-s12","label":"动手实验"},{"target":"ch18-s13","label":"课后自测"},{"target":"ch18-s14","label":"面试追问"}]}]},{"num":"19","label":"动态规划与容量机会成本","target":"ch19","children":[{"target":"ch19-s3","num":"19.1","label":"在哪一刻描述系统","children":[{"target":"ch19-s4","num":"19.1.1","label":"状态要能决定下一步"},{"target":"ch19-s5","num":"19.1.2","label":"决策必须尊重来电次序"}]},{"target":"ch19-s6","num":"19.2","label":"从最后一天向前算","children":[{"target":"ch19-s7","num":"19.2.1","label":"Bellman 方程为什么成立"},{"target":"ch19-s8","num":"19.2.2","label":"给当前请求定一道门槛"}]},{"target":"ch19-s9","num":"19.3","label":"从一棵树压缩到一张表","children":[{"target":"ch19-s10","num":"19.3.1","label":"先手算一个三天实例"},{"target":"ch19-s11","num":"19.3.2","label":"怎样保存决策"}]},{"label":"练习与面试","children":[{"target":"ch19-s2","label":"先做判断"},{"target":"ch19-s12","label":"动手实验"},{"target":"ch19-s13","label":"课后自测"},{"target":"ch19-s14","label":"面试追问"}]}]},{"num":"20","label":"随机规划与鲁棒优化","target":"ch20","children":[{"target":"ch20-s3","num":"20.1","label":"决策之前能知道什么","children":[{"target":"ch20-s4","num":"20.1.1","label":"用同一个变量表示同一次签约"},{"target":"ch20-s5","num":"20.1.2","label":"给完美信息标价"}]},{"target":"ch20-s6","num":"20.2","label":"把明天的补救一起优化","children":[{"target":"ch20-s7","num":"20.2.1","label":"从情景树写出一个线性规划"},{"target":"ch20-s8","num":"20.2.2","label":"用斜率找到期望成本最低点"}]},{"target":"ch20-s9","num":"20.3","label":"当概率不可信时","children":[{"target":"ch20-s10","num":"20.3.1","label":"需求落在一个区间"},{"target":"ch20-s11","num":"20.3.2","label":"用两列数字讨论保守程度"}]},{"label":"练习与面试","children":[{"target":"ch20-s2","label":"先做判断"},{"target":"ch20-s12","label":"动手实验"},{"target":"ch20-s13","label":"课后自测"},{"target":"ch20-s14","label":"面试追问"}]}]}]},{"num":"06","label":"动态优化与系统评估","children":[{"num":"21","label":"离散事件与动态重排","target":"ch21","children":[{"target":"ch21-s3","num":"21.1","label":"区分事实与消息","children":[{"target":"ch21-s4","num":"21.1.1","label":"两个时钟"},{"target":"ch21-s5","num":"21.1.2","label":"哪些任务能重排"}]},{"target":"ch21-s6","num":"21.2","label":"推进事件时钟","children":[{"target":"ch21-s7","num":"21.2.1","label":"同刻先做什么"},{"target":"ch21-s8","num":"21.2.2","label":"把停机当作一段占用"}]},{"target":"ch21-s9","num":"21.3","label":"拼接历史与新计划","children":[{"target":"ch21-s10","num":"21.3.1","label":"冻结前缀"},{"target":"ch21-s11","num":"21.3.2","label":"超时回退"}]},{"label":"练习与面试","children":[{"target":"ch21-s2","label":"先做判断"},{"target":"ch21-s12","label":"动手实验"},{"target":"ch21-s13","label":"课后自测"},{"target":"ch21-s14","label":"面试追问"}]}]},{"num":"22","label":"策略回放与实验评估","target":"ch22","children":[{"target":"ch22-s3","num":"22.1","label":"配对什么","children":[{"target":"ch22-s4","num":"22.1.1","label":"固定外部输入"},{"target":"ch22-s5","num":"22.1.2","label":"先验解再计分"}]},{"target":"ch22-s6","num":"22.2","label":"计算改善","children":[{"target":"ch22-s7","num":"22.2.1","label":"正值表示节省"},{"target":"ch22-s8","num":"22.2.2","label":"区分零、负数和缺失"}]},{"target":"ch22-s9","num":"22.3","label":"两项审查","children":[{"target":"ch22-s10","num":"22.3.1","label":"对照求解与执行"},{"target":"ch22-s11","num":"22.3.2","label":"检查场景权重"}]},{"label":"练习与面试","children":[{"target":"ch22-s2","label":"先做判断"},{"target":"ch22-s12","label":"动手实验"},{"target":"ch22-s13","label":"课后自测"},{"target":"ch22-s14","label":"面试追问"}]}]}]},{"num":"07","label":"行业应用与求职项目","children":[{"num":"A","label":"工业排程、性能比较与独立验证","target":"cA","children":[{"target":"cA-s2","num":"1","label":"还原现场"},{"target":"cA-s3","num":"2","label":"生成排程，导出，再独立验解","children":[{"target":"cA-s4","label":"固定比较口径"},{"target":"cA-s5","label":"分离求解和检查"}]},{"target":"cA-s6","num":"3","label":"故意破坏两张排程"},{"target":"cA-s7","num":"4","label":"找出拖期从哪里来"},{"target":"cA-s8","num":"5","label":"放大工单规模，比较五种策略","children":[{"target":"cA-s9","label":"先用小例检验两条性质"},{"target":"cA-s10","label":"同一张表跑五次"},{"target":"cA-s11","label":"读懂限时结果"}]},{"target":"cA-s12","num":"6","label":"从空目录复现并交付结论"}]},{"num":"B","label":"航空货运与多维容量决策","target":"cB","children":[{"target":"cB-s2","num":"1","label":"求接单门槛并核对损失","children":[{"target":"cB-s3","label":"先手算两次转移"},{"target":"cB-s4","label":"再检查端点与误拒"}]}]},{"num":"C","label":"LLM 推理调度与排队系统仿真","target":"cC","children":[{"target":"cC-s2","num":"1","label":"核对首词与等待上限"},{"target":"cC-s3","num":"2","label":"用排队论核对回放","children":[{"target":"cC-s4","label":"从人数曲线推导 Little 定律"},{"target":"cC-s5","label":"为什么接近满载时延迟激增"}]},{"target":"cC-s6","num":"3","label":"构造词元级服务时间线"},{"target":"cC-s7","num":"4","label":"用相同日志回放四种策略"},{"target":"cC-s8","num":"5","label":"改变缓存预算并给出建议"}]}]}]}</script>
+<script>(() => {
+  "use strict";
+  const get = id => document.getElementById("map-"+id);
+  const stage=get("stage"), world=get("world"), nodes=get("nodes"), lines=get("lines");
+  const search=get("search"), trail=get("trail"), all=[], expanded=new Set();
+  const svgNS="http://www.w3.org/2000/svg";
+  const icon = path => {
+    const svg=document.createElementNS(svgNS,"svg"), p=document.createElementNS(svgNS,"path");
+    svg.setAttribute("viewBox","0 0 24 24"); svg.setAttribute("aria-hidden","true");
+    p.setAttribute("d",path); svg.append(p);
+    return svg;
+  };
+  const el=(tag,cls,text)=>{
+    const item=document.createElement(tag);
+    if(cls) item.className=cls;
+    if(text) item.textContent=text;
+    return item;
+  };
+  function tree(data,key="0",parent=null,level=0) {
+    const {label,num,target}=data;
+    const n={label,num,target,key,parent,level};
+    all.push(n);
+    n.kids=(data.children||[]).map((child,i)=>tree(child,key+"-"+i,n,level+1));
+    return n;
+  }
+  const root=tree(JSON.parse(get("data").textContent));
+  let shown=[], selected=root, found=null, width=0, height=0, vw=0, vh=0;
+  let scale=1, tx=0, ty=0, initialized=false, automatic=true;
+  const mobile=()=>stage.clientWidth<=680;
+  const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
+
+  function create(n) {
+    const node=n.element=el("div","map-node"), face=el("div","map-face");
+    node.dataset.key=n.key; node.dataset.level=n.level;
+    node.append(face);
+    const branch=n.kids.length>0;
+    const title=branch ? el("button","map-toggle") : el("span","map-label");
+    if(n.num) title.append(el("span","map-num",n.num));
+    title.append(el("span","",n.label));
+    face.append(title);
+    if(branch) {
+      const arrow=el("span","map-arrow");
+      arrow.append(icon("m9 5 7 7-7 7"));
+      title.append(arrow);
+      n.button=title;
+      title.onclick=()=>toggle(n);
+    }
+    if(n.target) {
+      const a=el("a","map-read");
+      a.href="#"+n.target;
+      a.title="阅读原文 · "+n.label;
+      a.setAttribute("aria-label",a.title);
+      a.append(icon("M12 6c-3-2-7-2-10-1v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14"));
+      face.append(a); n.link=a;
+    }
+    if(n.parent) {
+      n.path=document.createElementNS(svgNS,"path");
+      n.path.setAttribute("stroke",["","#a8b4ff","#aac1e4","#8fceb5","#e2bb94"][n.level]);
+      n.path.setAttribute("stroke-width","1.6");
+    }
+    node.onkeydown=e=>{
+      if(e.altKey||e.metaKey||e.ctrlKey) return;
+      const i=shown.indexOf(n);
+      let next;
+      switch(e.key) {
+        case "ArrowRight":
+          if(n.kids.length && !expanded.has(n)) toggle(n);
+          else next=n.kids[0];
+          break;
+        case "ArrowLeft":
+          if(expanded.has(n)) toggle(n);
+          else next=n.parent;
+          break;
+        case "ArrowUp": next=shown[i-1]; break;
+        case "ArrowDown": next=shown[i+1]; break;
+        default: return;
+      }
+      e.preventDefault();
+      if(next) (next.button||next.link).focus({preventScroll:true});
+    };
+    node.onfocusin=e=>{
+      if(e.target.matches(":focus-visible") && !within(n)) center(n);
+    };
+  }
+
+  // 同一列使用真实文字宽度。相邻子树比较每一列的上下边界，
+  // 只有两边都占用的列才需要留空，避免单独展开一支拉散整张图。
+  function arrange(n) {
+    const top=[], bottom=[];
+    for (const c of n.visible) {
+      const child=arrange(c);
+      c.offset=Math.max(0,...child.top.slice(0,bottom.length).map((y,i)=>
+        bottom[i]+(n.level+i===0 ? 19 : 14)-y));
+      child.top.forEach((y,i)=>{
+        if(top[i]===undefined) top[i]=c.offset+y;
+        bottom[i]=c.offset+child.bottom[i];
+      });
+    }
+    const middle=(n.visible.at(-1)?.offset||0)/2;
+    n.visible.forEach(c=>c.offset-=middle);
+    return {top:[-n.h/2,...top.map(y=>y-middle)],bottom:[n.h/2,...bottom.map(y=>y-middle)]};
+  }
+  function layout() {
+    vw=stage.clientWidth; vh=stage.clientHeight;
+    const list=[];
+    function visit(n) {
+      list.push(n);
+      n.visible=expanded.has(n) ? n.kids : [];
+      n.visible.forEach(visit);
+    }
+    visit(root);
+    const active=new Set(list);
+    for(const n of shown) if(!active.has(n)) {
+      n.element.remove(); n.path?.remove();
+    }
+    shown=list;
+    let prev=null;
+    for(const n of shown) {
+      if(!n.element) create(n);
+      const before=prev ? prev.nextSibling : nodes.firstChild;
+      if(n.element!==before) nodes.insertBefore(n.element,before);
+      prev=n.element;
+      if(n.path&&!n.path.parentNode) lines.append(n.path);
+      if(n.button) {
+        n.button.setAttribute("aria-expanded",String(expanded.has(n)));
+        n.button.title=(expanded.has(n)?"收起":"展开")+" · "+n.label;
+      }
+      n.element.classList.toggle("found",n===found);
+    }
+    const columns=[];
+    for(const n of shown) {
+      n.w=n.element.offsetWidth; n.h=n.element.offsetHeight;
+      columns[n.level]=Math.max(columns[n.level]||0,n.w);
+    }
+    const gap=mobile()?32:76, x=[0];
+    columns.forEach((w,i)=>x.push(x[i]+w+gap));
+    width=x.at(-1)-gap;
+    const {top,bottom}=arrange(root);
+    const min=Math.min(...top);
+    height=Math.max(...bottom)-min;
+    for(const n of shown) {
+      const p=n.parent;
+      n.x=x[n.level]; n.y=p ? p.y+n.offset : -min;
+      n.element.style.transform=`translate(${n.x}px,${n.y-n.h/2}px)`;
+      if(!p) continue;
+      const start=p.x+p.w, half=(n.x-start)*.48;
+      n.path.setAttribute("d",`M${start} ${p.y} C${start+half} ${p.y},${n.x-half} ${n.y},${n.x} ${n.y}`);
+    }
+    get("more").disabled=!shown.some(n=>n.kids.length&&!expanded.has(n));
+    get("less").disabled=!expanded.has(root);
+  }
+
+  const within=n=>tx+n.x*scale>=5 && tx+(n.x+n.w)*scale<=vw-5 &&
+    ty+(n.y-n.h/2)*scale>=5 && ty+(n.y+n.h/2)*scale<=vh-5;
+  function paint(smooth=true) {
+    // 保留部分画面，防止拖动过头后找不到导图。
+    const mx=Math.min(55,width*scale/2), my=Math.min(50,height*scale/2);
+    tx=clamp(tx,mx-width*scale,vw-mx);
+    ty=clamp(ty,my-height*scale,vh-my);
+    world.classList.toggle("smooth",smooth);
+    world.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`;
+    get("scale").textContent=Math.round(scale*100)+"%";
+    get("plus").disabled=scale>=2.5; get("minus").disabled=scale<=.012;
+  }
+  function zoom(next,x=vw/2,y=vh/2,smooth=true) {
+    automatic=false;
+    next=clamp(next,.012,2.5);
+    tx=x-(x-tx)*next/scale; ty=y-(y-ty)*next/scale;
+    scale=next; paint(smooth);
+  }
+  function fitScale() {
+    const pad=mobile()?22:76;
+    return clamp(Math.min((vw-pad)/width,(vh-36)/height),.012,1);
+  }
+  function fit(smooth=true) {
+    automatic=true;
+    scale=fitScale();
+    tx=(vw-width*scale)/2; ty=(vh-height*scale)/2;
+    paint(smooth);
+  }
+  function crumbs(n) {
+    selected=n;
+    trail.replaceChildren();
+    const items=[];
+    for(let item=n;item;item=item.parent) items.unshift(item);
+    for(const item of items) {
+      const b=el("button");
+      b.append(el("span","",item.label));
+      b.title="定位到"+item.label;
+      b.onclick=()=>center(item);
+      if(item!==root) trail.append(el("span","","›"));
+      trail.append(b);
+    }
+    trail.hidden=n===root;
+    get("help").hidden=!trail.hidden;
+    trail.scrollLeft=trail.scrollWidth;
+  }
+  function center(n) {
+    crumbs(n);
+    if(automatic && fitScale()>=.82 && found===n) return fit();
+    scale=Math.min(Math.max(1,scale),(vw-26)/n.w);
+    tx=vw/2-(n.x+n.w/2)*scale; ty=vh/2-n.y*scale;
+    paint();
+  }
+  // 点击展开后尽量保留原位置，窄屏优先把下一列放进视口。
+  function reveal(n,wasX,wasY) {
+    if(automatic && fitScale()>=.82) return fit();
+    const group=n.visible.length?n.visible:[n];
+    const a=group[0], b=group.at(-1);
+    const wide=Math.max(...group.map(c=>c.w));
+    const edge=mobile()?12:26;
+    const both=(vw-2*edge)/(a.x+wide-n.x);
+    if(automatic && mobile()) scale=both>=.82 ? Math.min(1,both) : 1;
+    scale=Math.min(Math.max(.82,scale),(vw-2*edge)/wide);
+    tx=wasX-n.x*scale; ty=wasY-n.y*scale;
+    const right=a.x+wide;
+    const left=(right-n.x)*scale<=vw-2*edge?n.x:a.x;
+    tx=clamp(tx,edge-left*scale,vw-edge-right*scale);
+    const y1=a.y-a.h/2, y2=b.y+b.h/2;
+    ty=(y2-y1)*scale<=vh-2*edge ?
+      clamp(ty,edge-y1*scale,vh-edge-y2*scale) : vh/2-n.y*scale;
+    if(width*scale<vw-2*edge) tx=(vw-width*scale)/2;
+    if(mobile() && width*scale>vw && n!==root) ty=vh/2-n.y*scale;
+    else if(height*scale<vh-2*edge) ty=(vh-height*scale)/2;
+    paint();
+  }
+  function toggle(n) {
+    const x=tx+n.x*scale, y=ty+n.y*scale;
+    if(expanded.has(n)) expanded.delete(n); else expanded.add(n);
+    crumbs(n); layout();
+    if(n===root && shown.length<=13) fit();
+    else reveal(n,x,y);
+  }
+  function changeDepth(more) {
+    const branches=shown.filter(n=>n.kids.length&&expanded.has(n)!==more);
+    const depth=(more?Math.min:Math.max)(...branches.map(n=>n.level));
+    branches.filter(n=>n.level===depth).forEach(n=>{
+      if(more) expanded.add(n); else expanded.delete(n);
+    });
+    // 全局收起时移除更深的展开记忆，手动合上单个分支则保留。
+    if(!more) for(const n of expanded) if(n.level>=depth) expanded.delete(n);
+    while(selected.parent&&!expanded.has(selected.parent)) selected=selected.parent;
+    layout();
+    if(!shown.includes(selected)) selected=root;
+    crumbs(selected);
+    if(shown.length<=13) fit();
+    else {
+      const focus=shown.find(n=>n.level===depth&&n.kids.length&&n.key.startsWith(selected.key))||
+        shown.find(n=>n.level===depth&&n.kids.length)||root;
+      reveal(focus,tx+focus.x*scale,ty+focus.y*scale);
+    }
+  }
+  function reset() {
+    expanded.clear(); expanded.add(root);
+    if(vw>=780 && vh>=495) expanded.add(root.kids[0]);
+    search.value=""; find(); crumbs(root); layout(); fit(false);
+  }
+  get("more").onclick=()=>changeDepth(true);
+  get("less").onclick=()=>changeDepth(false);
+  get("fit").onclick=()=>fit();
+  get("minus").onclick=()=>zoom(scale/1.25);
+  get("plus").onclick=()=>zoom(scale*1.25);
+  get("scale").onclick=()=>zoom(1);
+  get("reset").onclick=reset;
+let matches=[], match=-1;
+  const normal=s=>s.normalize("NFKC").toLowerCase().replace(/\s+/g,"");
+  function find() {
+    const q=normal(search.value);
+    if(found) found.element.classList.remove("found");
+    found=null; match=-1;
+    matches=q ? all.filter(n=>normal((n.num||"")+n.label).includes(q)) : [];
+    get("hits").textContent=q ? (matches.length?matches.length+" 项":"未找到") : "";
+    get("next").hidden=!matches.length;
+  }
+  function locate(step) {
+    if(!matches.length) return;
+    match=(match<0 && step<0?matches.length-1:(match+step+matches.length)%matches.length);
+    found=matches[match];
+    for(let n=found.parent;n;n=n.parent) expanded.add(n);
+    layout(); center(found);
+    get("hits").textContent=(match+1)+" / "+matches.length;
+    if(mobile()) search.blur();
+  }
+  search.oninput=find;
+  search.onkeydown=e=>{
+    if(e.key==="Enter"&&!e.isComposing) {e.preventDefault();locate(e.shiftKey?-1:1);}
+    if(e.key==="Escape") {search.value="";find();stage.focus();}
+  };
+  get("next").onclick=()=>locate(1);
+
+  // 鼠标、触屏拖动共用一套坐标，两指以中点为缩放中心。
+  const pointers=new Map();
+  let dragged=false;
+  function midpoint() {
+    const [a,b=a]=pointers.values(), r=stage.getBoundingClientRect();
+    return {x:(a.x+b.x)/2-r.left,y:(a.y+b.y)/2-r.top,d:Math.hypot(a.x-b.x,a.y-b.y)};
+  }
+  stage.addEventListener("pointerdown",e=>{
+    if(e.button!==0 || pointers.size>=2) return;
+    if(!pointers.size) dragged=false;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size===2) dragged=true;
+  });
+  stage.addEventListener("dragstart",e=>e.preventDefault());
+  window.addEventListener("pointermove",e=>{
+    const origin=pointers.get(e.pointerId);
+    if(!origin) return;
+    if(!dragged&&Math.hypot(origin.x-e.clientX,origin.y-e.clientY)<5) return;
+    dragged=true; stage.classList.add("dragging");
+    if(!stage.hasPointerCapture(e.pointerId)) stage.setPointerCapture(e.pointerId);
+    const prev=midpoint();
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const now=midpoint();
+    tx+=now.x-prev.x; ty+=now.y-prev.y;
+    zoom(prev.d>0 ? scale*now.d/prev.d : scale,now.x,now.y,false);
+  });
+  const stop=e=>{
+    pointers.delete(e.pointerId);
+    if(!pointers.size) stage.classList.remove("dragging");
+  };
+  window.addEventListener("pointerup",stop);
+  window.addEventListener("pointercancel",stop);
+  window.addEventListener("blur",()=>{pointers.clear();stage.classList.remove("dragging");});
+  stage.addEventListener("click",e=>{
+    if(dragged && e.detail) {e.preventDefault();e.stopPropagation();}
+  },true);
+  stage.addEventListener("wheel",e=>{
+    e.preventDefault();
+    const r=stage.getBoundingClientRect(), unit=e.deltaMode===1?16:1;
+    if(e.ctrlKey||e.metaKey) zoom(scale*Math.exp(-e.deltaY*.01),e.clientX-r.left,e.clientY-r.top,false);
+    else {
+      tx-=(e.deltaX+(e.shiftKey?e.deltaY:0))*unit;
+      if(!e.shiftKey) ty-=e.deltaY*unit;
+      paint(false);
+    }
+  },{passive:false});
+
+  function show() {
+    if(!document.documentElement.classList.contains("map-open")) return;
+    if(!initialized) {
+      vw=stage.clientWidth; vh=stage.clientHeight;
+      initialized=true; reset();
+    } else if(vw!==stage.clientWidth||vh!==stage.clientHeight) {
+      layout();
+      if(automatic && ((selected===root && shown.length<=13) || fitScale()>=.82)) fit(false);
+      else center(selected);
+    }
+  }
+  // 同一阅读页内返回导图时，保留展开状态、搜索结果与视口。无需写学习存档。
+  window.addEventListener("hashchange",show);
+  new ResizeObserver(show).observe(stage);
+  show();
 })();
 </script>
 </body>

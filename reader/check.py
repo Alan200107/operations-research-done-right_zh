@@ -262,6 +262,14 @@ def main():
             chapter(name, text)
     require(list(docs) == ["README.md", *CHAPTERS, *PROJECTS], "章节或项目文件不齐")
     catalog(docs)
+    outline = (ROOT / "MINDMAP.md").read_text(encoding="utf-8")
+    local += links("MINDMAP.md", outline)
+    require(outline.count("<details") == outline.count("</details>") > 0, "仓库导图折叠区不完整")
+    page = (ROOT / "index.html").read_text(encoding="utf-8")
+    anchors = re.findall(r'<article class="page lesson" id="([^"]+)"|<h[23] id="((?:ch\d+|c[ABC])-s\d+)"', page)
+    targets = re.findall(r"operations-research-done-right_zh/#((?:ch\d+|c[ABC])(?:-s\d+)?)\)", outline)
+    require(sorted(targets) == sorted(a or b for a,b in anchors) and len(targets) > 300,
+            "导图入口与单文件正文不一致")
     print(f"通过　{local} 个本地链接，25 页导航，22 章，66 判断题、66 自测题、22 面试追问，两项实战与一个案例，78 小时")
     results = {}
     for name, line, code in blocks:

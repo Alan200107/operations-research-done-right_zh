@@ -416,6 +416,7 @@
     if (/^c[ABC]-s\d+$/.test(id) && !document.getElementById(id)) id=id.slice(0,2);
     const target=id ? document.getElementById(id) : null;
     const page=target?.closest(".page") || $("#home");
+    document.documentElement.classList.toggle("map-open",page.id==="map");
     pages.forEach(p=>p.hidden=p!==page);
     all("aside a").forEach(a=>{
       if(a.hash==="#"+page.id) a.setAttribute("aria-current","page");

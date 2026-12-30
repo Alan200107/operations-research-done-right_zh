@@ -4,10 +4,13 @@ from csv import reader
 from html import escape
 from io import BytesIO
 from pathlib import Path
+import json
 import re
 import subprocess
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+
+from map_data import build_map
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -149,12 +152,16 @@ refs = "## 实验与复核" + README.split("## 实验与复核")[1].split("## �
 guide = README.split("## 怎样使用这本书", 1)[1].split("\n## ", 1)[0].strip()
 intro = "\n\n".join(guide.split("\n\n")[:2]) + "\n\n" + toc.split("### 第一篇")[0].strip()
 pages = ''.join(article(file, i) for i, file in enumerate(PAGES))
+mindmap = build_map(ROOT, groups, pages)
 template = (HERE / "shell.html").read_text(encoding="utf-8")
-for part in ("fast", "challenge"):
+for part in ("fast", "challenge", "map"):
     template = template.replace("@@" + part.upper() + "@@", (HERE / (part + ".html")).read_text(encoding="utf-8"))
 queue = (ROOT / "examples/queue.csv").read_bytes()
 queue_rows = list(reader(queue.decode("utf-8").splitlines()))[1:]
 data = dict(TITLE=TITLE, CSS=(HERE / "style.css").read_text(encoding="utf-8"),
+            MAP_CSS=(HERE / "map.css").read_text(encoding="utf-8"),
+            MAP_JS=(HERE / "map.js").read_text(encoding="utf-8"),
+            MAP_DATA=json.dumps(mindmap, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c"),
             QUEUE="data:text/csv;base64,"+encode(queue),
             QUEUE_ROWS="".join("<tr>"+"".join(f"<td>{escape(v)}</td>" for v in row)+"</tr>" for row in queue_rows),
             JS=(HERE / "reader.js").read_text(encoding="utf-8"), SIDE=''.join(side),
