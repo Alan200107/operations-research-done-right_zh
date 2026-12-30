@@ -4,14 +4,15 @@ import json
 import re
 import subprocess
 import sys
+from html import unescape
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import unquote, urlsplit
 
 if __package__:
-    from .map_data import build_map, markdown
+    from .map_data import build_map, markdown, review_cards
 else:
-    from map_data import build_map, markdown
+    from map_data import build_map, markdown, review_cards
 
 ROOT = Path(__file__).resolve().parents[1]
 CHAPTERS = [f"chapters/{i:02}.md" for i in range(1, 23)]
@@ -278,6 +279,16 @@ def main():
     embedded = re.search(r'<script id="map-data" type="application/json">(.*?)</script>', page, re.S)
     require(embedded and json.loads(embedded[1]) == tree and markdown(tree) == outline,
             "导图与源数据不同步，请重新运行 reader/build.py")
+    cards = list(review_cards(tree))
+    bank = re.search(r'<script id="map-math" type="application/json">(.*?)</script>', page, re.S)
+    equations = json.loads(bank[1]) if bank else {}
+    require(len(cards) == 346 and {card["tex"] for card in cards} == set(equations),
+            "复习卡缺失或公式索引与卡片不符")
+    for tex, mathml in equations.items():
+        annotation = re.search(r'<annotation encoding="application/x-tex">(.*?)</annotation>', mathml, re.S)
+        require(annotation and unescape(annotation[1]).strip() == tex and "<merror" not in mathml,
+                f"复习卡公式转换错误　{tex}")
+    print(f"通过　{len(cards)} 张复习卡及 {len(equations)} 个不同公式的在线与仓库版本核对")
     anchors = re.findall(r'<article class="page lesson" id="([^"]+)"|<h[23] id="((?:ch\d+|c[ABC])-s\d+)"', page)
     targets = re.findall(r"operations-research-done-right_zh/#((?:ch\d+|c[ABC])(?:-s\d+)?)\)", outline)
     require(sorted(targets) == sorted(a or b for a,b in anchors) and len(targets) > 300,

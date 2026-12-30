@@ -10,7 +10,7 @@ import subprocess
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
-from map_data import build_map, markdown
+from map_data import build_map, review_cards, markdown
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -153,6 +153,10 @@ guide = README.split("## 怎样使用这本书", 1)[1].split("\n## ", 1)[0].stri
 intro = "\n\n".join(guide.split("\n\n")[:2]) + "\n\n" + toc.split("### 第一篇")[0].strip()
 pages = ''.join(article(file, i) for i, file in enumerate(PAGES))
 mindmap = build_map(groups, pages)
+# 一次转换所有不同的公式。翻卡时只插入当前的 MathML，离线也无需加载排版库。
+expressions = list(dict.fromkeys(card["tex"] for card in review_cards(mindmap)))
+math_html = render("\n\n".join(f"$$\n{tex}\n$$" for tex in expressions), "导图复习卡")
+equations = dict(zip(expressions, re.findall(r"<math\b.*?</math>", math_html, re.S), strict=True))
 (ROOT / "MINDMAP.md").write_text(markdown(mindmap), encoding="utf-8")
 template = (HERE / "shell.html").read_text(encoding="utf-8")
 for part in ("fast", "challenge", "map"):
@@ -163,6 +167,7 @@ data = dict(TITLE=TITLE, CSS=(HERE / "style.css").read_text(encoding="utf-8"),
             MAP_CSS=(HERE / "map.css").read_text(encoding="utf-8"),
             MAP_JS=(HERE / "map.js").read_text(encoding="utf-8"),
             MAP_DATA=json.dumps(mindmap, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c"),
+            MAP_MATH=json.dumps(equations, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c"),
             QUEUE="data:text/csv;base64,"+encode(queue),
             QUEUE_ROWS="".join("<tr>"+"".join(f"<td>{escape(v)}</td>" for v in row)+"</tr>" for row in queue_rows),
             JS=(HERE / "reader.js").read_text(encoding="utf-8"), SIDE=''.join(side),
@@ -170,4 +175,5 @@ data = dict(TITLE=TITLE, CSS=(HERE / "style.css").read_text(encoding="utf-8"),
             SETUP=render(prep, 'prep'), REFS=render(refs, 'refs'), ZIP=bundle())
 output = re.sub(r'@@([A-Z_]+)@@', lambda m: data[m.group(1)], template)
 (ROOT / "index.html").write_text(output, encoding="utf-8")
-print("生成 index.html，含", len(PAGES), "个学习单元和", output.count("<math "), "个公式。")
+print("生成 index.html，含", len(PAGES), "个学习单元、", output.count("<math "), "个正文公式及",
+      sum(1 for _ in review_cards(mindmap)), "张导图复习卡。")

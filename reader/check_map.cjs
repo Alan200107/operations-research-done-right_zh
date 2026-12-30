@@ -141,6 +141,43 @@ async function keepSearch(page) {
   await reachable(page,".found .map-read");
 }
 
+async function reviewCards(page) {
+  // 逐章翻到末张，核对实际渲染、顺序与翻章边界。退出后视口和学习记录应保持。
+  const result=await page.evaluate(()=>{
+    const el=id=>document.getElementById("map-card"+id);
+    const dialog=el(""), prev=el("-prev"), next=el("-next");
+    const snapshot=()=>[location.hash,document.querySelector("#map-world").style.transform,
+      document.querySelector("#start").hash,document.querySelector("#status").textContent].join("|");
+    const initial=snapshot();
+    const tree=JSON.parse(document.getElementById("map-data").textContent);
+    const collect=n=>n.fact?[n]:(n.children||[]).flatMap(collect);
+    const buttons=document.querySelectorAll(".map-fact button");
+    let i=0;
+    for(const unit of tree.children.flatMap(part=>part.children)) {
+      const cards=collect(unit);
+      buttons[i].click();
+      for(const [j,{label,card}] of cards.entries()) {
+        const eq=el("-equation"), math=eq.querySelector("math");
+        if(!dialog.open || buttons[i].textContent!==label ||
+           el("-count").textContent!==((j+1)+" / "+cards.length) ||
+           prev.disabled!==(j===0)||next.disabled!==(j===cards.length-1) ||
+           el("-why").textContent!==card.why || el("-example").textContent!==card.example ||
+           math?.querySelector("annotation")?.textContent.trim()!==card.tex ||
+           math.querySelector("merror") || math.getBoundingClientRect().height<5 ||
+           eq.scrollWidth>eq.clientWidth+1 || el("-body").scrollWidth>el("-body").clientWidth+1)
+          throw Error("复习卡错位、内容错误或公式超宽 "+unit.num+" "+label+" "+eq.scrollWidth+"/"+eq.clientWidth);
+        i++;
+        if(!next.disabled) next.click();
+      }
+      el("-close").click();
+    }
+    if(dialog.open || buttons.length!==i || initial!==snapshot()) throw Error("翻卡改变了导图或学习进度");
+    return i;
+  });
+  assert.equal(result,346);
+  console.log("逐章复习卡、公式排版、算例、翻页边界及返回通过",result);
+}
+
 async function topics(page,narrow) {
   // 原标题、导图标题和公式都应能找回同一份教材中的小节。
   for(const [term,id] of [
@@ -166,9 +203,30 @@ async function topics(page,narrow) {
     await reachable(page,node(parent)+" .map-arrow");
   }
   const source='.map-node:has(.map-read[href="#ch05-s11"])';
+  const trigger=page.locator(".map-fact.found button");
+  const old=await trigger.boundingBox();
+  await trigger[narrow?"tap":"click"]();
+  await page.waitForSelector("#map-card[open]");
+  const text=await page.textContent("#map-card-example");
+  if(narrow) await page.tap("#map-card-next");
+  else await page.keyboard.press("ArrowRight");
+  assert.notEqual(text,await page.textContent("#map-card-example"));
+  if(narrow) await page.tap("#map-card-prev");
+  else await page.keyboard.press("ArrowLeft");
+  assert.equal(text,await page.textContent("#map-card-example"));
+  if(narrow) await page.tap("#map-card-close");
+  else await page.keyboard.press("Escape");
+  await page.waitForSelector("#map-card",{state:"hidden"});
+  await settle(page);
+  const back=await trigger.boundingBox();
+  assert.ok(Math.abs(old.x-back.x)<1 && Math.abs(old.y-back.y)<1,"退出卡片后导图位置改变");
   if(!narrow) {
     await page.press(source+" .map-toggle","ArrowRight");
-    assert.ok(await page.locator(".map-fact:focus").count(),"无法用方向键进入要点");
+    assert.ok(await page.locator(".map-fact button:focus").count(),"无法用方向键进入要点");
+    await page.keyboard.press("ArrowRight");
+    await page.waitForSelector("#map-card[open]");
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("#map-card",{state:"hidden"});
     await page.keyboard.press("ArrowLeft");
     assert.ok(await page.locator(source+" .map-toggle:focus").count(),"无法返回要点所属小节");
   }
@@ -227,6 +285,7 @@ async function desktop(page) {
     await settle(page);
   }
   assert.equal(await geometry(page,entries),total);
+  await reviewCards(page);
   await connections(page);
   await page.mouse.move(stageBox.x+100,stageBox.y+100);
   await page.mouse.wheel(7500,30000);
@@ -419,6 +478,7 @@ async function mobile(page) {
   await tap("#map-reset");
   for(let i=0;i<4 && await page.isEnabled("#map-more");i++) await tap("#map-more");
   await geometry(page,await inventory(page));
+  await reviewCards(page);
   await connections(page);
   await tap("#map-fit");
   for(const id of ["scale","plus","plus","plus","plus","plus"]) {

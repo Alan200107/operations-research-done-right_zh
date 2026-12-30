@@ -56,7 +56,7 @@ html.map-open {overflow:hidden;overscroll-behavior:none}
   border-radius:8px;box-shadow:inset 0 0 0 1px #ffffff05;background:var(--node);transition:box-shadow .18s,filter .18s}
 .map-node:hover .map-face {filter:brightness(1.14)}
 .map-node.found .map-face {box-shadow:0 0 0 2px #f5cc81,0 0 0 6px #f5cc8118}
-#map button.map-toggle,.map-label {display:flex;align-items:center;justify-content:flex-start;gap:10px;padding:11px 15px;
+#map button.map-toggle,#map .map-label {display:flex;align-items:center;justify-content:flex-start;gap:10px;padding:11px 15px;
   text-align:left;font:600 15px/1.52 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
   color:#f5f7f9;min-width:0;flex-shrink:1;overflow-wrap:anywhere}
 #map .map-node[data-level="0"] .map-toggle {font-size:23px;letter-spacing:.04em;padding:15px 23px}
@@ -65,8 +65,9 @@ html.map-open {overflow:hidden;overscroll-behavior:none}
 #map .map-node.map-fact .map-face {--node:#373248;max-width:min(336px,66vw);
   box-shadow:inset 3px 0 #a997d4}
 #map .map-node.map-fact.found .map-face {box-shadow:0 0 0 2px #f5cc81,0 0 0 6px #f5cc8118}
-#map .map-fact .map-label {font-weight:500;color:#f3eeff}
-#map .map-label>span:last-child,#map .map-toggle>span:not(.map-num,.map-arrow) {text-wrap:balance}
+#map .map-fact .map-label {font-weight:500;color:#f3eeff;gap:4px;padding-right:7px}
+#map .map-fact .map-label svg {color:#d6c7fc;margin-left:auto;width:15px;height:15px;stroke-width:2.4}
+#map .map-label>span:not(.map-num),#map .map-toggle>span:not(.map-num,.map-arrow) {text-wrap:balance}
 .map-num {font:600 12px/1.5 ui-monospace,"SFMono-Regular",Consolas,monospace;color:var(--badge);flex:none}
 #map .map-face:has(.map-read)>:first-child {padding-right:6px}
 #map .map-read {color:var(--badge);padding:0 11px 0 9px;border-radius:0 8px 8px 0}
@@ -78,6 +79,60 @@ html.map-open {overflow:hidden;overscroll-behavior:none}
 #map [aria-expanded="true"] .map-arrow svg {transform:rotate(180deg)}
 #map .map-toggle:hover .map-arrow {background:var(--edge);color:#202427}
 .map-node:has(.map-arrow) {padding-right:34px}
+/* 复习卡独立于缩放层。短屏只滚动内容，保留关闭和翻页按钮。 */
+#map-card {--pad:28px;padding:0;width:min(540px,94vw);max-width:none;max-height:92vh;max-height:92dvh;
+  border:1px solid #52545d;border-radius:20px;background:#24282e;color:#f4f4f8;
+  box-shadow:0 22px 88px #02040775;font:inherit;overflow:hidden;user-select:text;-webkit-user-select:text}
+#map-card[open] {display:flex;flex-direction:column}
+@media(min-width:601px) and (min-height:640px) {
+  #map-card[open] {height:min(572px,92dvh)}
+  #map-card-body {flex:1}
+}
+#map-card::backdrop {background:#0c0f14a8;backdrop-filter:blur(2px)}
+#map-card .card-top,#map-card .card-nav {display:flex;align-items:center;flex:none;gap:9px;
+  padding:10px var(--pad);color:#c4b9ea;font-size:13px;font-weight:600}
+#map #map-card-close {width:40px;height:40px;margin-left:auto;margin-right:-10px;color:#d7dce4;border-radius:50%}
+#map-card-body {overflow:auto;overscroll-behavior:contain;padding:0 var(--pad) 24px;scrollbar-width:thin}
+#map #map-card-body:focus-visible {outline-offset:-3px}
+#map-card-title {margin:0 0 18px;padding:0;border:0;font:650 22px/1.4 system-ui,sans-serif;text-wrap:balance}
+#map-card h3 {margin:20px 0 6px;font-size:14px;line-height:1.5;color:#94dbc2}
+#map-card p {margin:0;font-size:16px;line-height:1.75;color:#e1e5ec}
+#map-card p+h3 {color:#f1c898}
+#map-card .card-formula {background:#353147;border:1px solid #514b69;border-radius:12px;padding:12px 15px}
+#map-card .card-formula h3 {color:#d3c4ff;margin:0}
+#map-card-equation {overflow-x:auto;overscroll-behavior:contain;padding:10px 0 9px;font-size:24px}
+#map-card-equation math {width:max-content;margin:0 auto;font-size:inherit;color:#fff}
+#map-card .card-nav {border-top:1px solid #41464e;justify-content:space-between;padding-block:13px;
+  color:#bbc4d1;font-variant-numeric:tabular-nums}
+#map .card-nav button {border:1px solid #535963;font-size:14px;color:#efeffa;min-height:42px;padding:0 14px;border-radius:9px}
+#map .card-nav button#map-card-next {background:#d7cbff;border-color:transparent;color:#252237}
+#map .card-nav button#map-card-next:enabled:hover {background:#e8e0ff}
+#map .card-nav button svg {width:15px}
+@media(max-width:600px) {
+  #map-card {--pad:18px;margin:auto auto 0;border-radius:18px 18px 0 0;width:100%;max-height:96dvh}
+  #map-card-title {font-size:19px;margin-bottom:14px}
+  #map-card .card-top {padding-block:6px}
+  #map-card .card-formula {padding:9px 11px}
+  #map-card h3 {margin-top:15px}
+  #map-card p {font-size:15px;line-height:1.68}
+  #map-card-body {padding-bottom:17px}
+  #map-card .card-nav {padding-block:10px max(12px,env(safe-area-inset-bottom))}
+  #map .card-nav button {min-height:44px;padding-inline:10px}
+  #map-card-equation {font-size:22px}
+}
+@media(max-height:450px) {
+  #map-card {max-height:98dvh;--pad:18px}
+  #map-card .card-top,#map-card .card-nav {padding-block:4px}
+  #map-card-title {font-size:18px;margin-bottom:10px}
+  #map .card-nav button {min-height:36px}
+}
+@media(max-width:360px) and (max-height:620px) {
+  #map-card {--pad:15px}
+  #map-card h3 {margin-top:10px}
+  #map-card-title {font-size:18px;margin-bottom:10px}
+  #map-card-body {padding-bottom:12px}
+  #map-card .card-formula {padding-block:7px}
+}
 .map-foot {gap:18px;justify-content:space-between;padding:9px 24px max(18px,env(safe-area-inset-bottom));color:var(--dim)}
 #map-help,#map-trail {font-size:13px;gap:12px}
 #map-help span+span:before {content:"·";margin-right:12px}

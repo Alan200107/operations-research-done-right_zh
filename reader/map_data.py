@@ -21,11 +21,12 @@ def read_topics():
 
 
 def explain(node, key, topics, prefix=""):
-    """每项首行是概念标题，其余是挂在该小节下的可展开要点。"""
+    """每个要点和所属卡片放在同一行，防止移动要点后例子串到别处。"""
     entry = topics.pop(key, None)
-    if (not isinstance(entry, list) or not 1 <= len(entry) <= 4
-            or not all(isinstance(s, str) and s.strip() == s and s and "\n" not in s for s in entry)
-            or len(set(entry)) != len(entry)):
+    def valid(s):
+        return isinstance(s, str) and s and s.strip() == s and all(c.isprintable() for c in s)
+
+    if not isinstance(entry, list) or not 1 <= len(entry) <= 4 or not valid(entry[0]):
         raise ValueError(f"请核对导图标题与要点　{key}")
     title, *facts = entry
     if (node.get("children") and facts) or not (facts or prefix or node.get("children")):
@@ -34,7 +35,23 @@ def explain(node, key, topics, prefix=""):
         node["alias"] = node["label"]
     node["label"] = prefix + title
     if facts:
-        node["children"] = [{"label": fact, "fact": True} for fact in facts]
+        seen = {title}
+        node["children"] = []
+        for i, row in enumerate(facts, 1):
+            if (not isinstance(row, list) or len(row) != 4 or not all(map(valid, row))
+                    or row[0] in seen or re.search(r"[`$]", row[1])):
+                raise ValueError(f"请核对复习卡的要点、公式、直观理解与应用例子　{key} 第 {i} 条")
+            label, tex, why, example = row
+            seen.add(label)
+            node["children"].append({"label": label, "fact": True,
+                                     "card": {"tex": tex, "why": why, "example": example}})
+
+
+def review_cards(tree):
+    if "card" in tree:
+        yield tree["card"]
+    for child in tree.get("children", []):
+        yield from review_cards(child)
 
 
 def sections(html, num, topics):
@@ -114,7 +131,7 @@ def markdown(tree):
     lines = [
         "# 运筹优化 · 全书思维导图", "",
         f"[打开横向交互导图]({SITE}#map) · [返回全书目录](README.md)", "",
-        "点击三角或标题逐层展开，再点一次收起。展开小节可查看模型、适用条件与反例，点击「阅读本节」核对原文。", "",
+        "点击三角或标题逐层展开。再展开一条知识点，就能就地查看核心公式、直观理解和应用例子。点击「阅读本节」可核对原文。", "",
     ]
 
     def branch(node, depth):
@@ -128,14 +145,18 @@ def markdown(tree):
             label = f"{prefix}　{label}"
         elif num:
             label = (f"第 {num} 步" if num.isdigit() else num) + "　" + label
+        if "card" in node:
+            card = node["card"]
+            lines.extend(["", "<details>", f"<summary>{label}</summary>", "",
+                          f"**核心公式**　$`{card['tex']}`$", "",
+                          f"**直观理解**　{escape(card['why'])}", "",
+                          f"**应用例子**　{escape(card['example'])}", "", "</details>"])
+            return
         if not node.get("children"):
             # Markdown 列表紧跟原始 HTML 标签时会被解析为纯文本。
             if lines[-1] and not lines[-1].startswith("- "):
                 lines.append("")
-            if node.get("fact"):
-                lines.append(f"- {label}")
-            else:
-                lines.append(f"- [{label}]({SITE}#{target})")
+            lines.append(f"- [{label}]({SITE}#{target})")
             return
         if depth <= 1:
             label = f"<strong>{label}</strong>"

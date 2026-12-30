@@ -17,8 +17,8 @@
     return item;
   };
   function tree(data,key="0",parent=null,level=0) {
-    const {label,num,target,alias,fact}=data;
-    const n={label,num,target,alias,fact,key,parent,level};
+    const {label,num,target,alias,fact,card}=data;
+    const n={label,num,target,alias,fact,card,key,parent,level};
     all.push(n);
     n.kids=(data.children||[]).map((child,i)=>tree(child,key+"-"+i,n,level+1));
     return n;
@@ -30,19 +30,86 @@
   const touch=()=>matchMedia("(pointer: coarse)").matches;
   const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 
+  // 卡片在画布之外排版，不跟随导图缩放，也不改动分支和学习记录。
+  const dialog=get("card"), formula=get("card-equation"), equations=JSON.parse(get("math").textContent);
+  const prevCard=get("card-prev"), nextCard=get("card-next");
+  let deck=[], page=0, unitName="";
+  function fitEquation() {
+    const math=formula.firstElementChild;
+    if(!dialog.open || !math) return;
+    math.style.fontSize="";
+    const room=formula.clientWidth-6;
+    if(math.scrollWidth>room) {
+      const base=parseFloat(getComputedStyle(math).fontSize);
+      math.style.fontSize=Math.max(16,Math.floor(base*room/math.scrollWidth))+"px";
+    }
+    formula.scrollLeft=0;
+  }
+  new ResizeObserver(fitEquation).observe(formula);
+  function flip(index) {
+    const n=deck[index];
+    if(!n) return;
+    page=index;
+    const section=n.parent, number=section.num||section.parent.num;
+    const part=number ? (number.includes(".")?number:"第 "+number+" 步") : "实验";
+    get("card-section").textContent="复习卡　"+unitName+"  /  "+part;
+    get("card-title").textContent=section.label;
+    // 只插入构建时由 Pandoc 生成的 MathML。解释和例子均按纯文本显示。
+    formula.innerHTML=equations[n.card.tex];
+    get("card-why").textContent=n.card.why;
+    get("card-example").textContent=n.card.example;
+    get("card-count").textContent=(index+1)+" / "+deck.length;
+    const active=document.activeElement;
+    prevCard.disabled=index===0;
+    nextCard.disabled=index===deck.length-1;
+    if(!dialog.open) dialog.showModal();
+    if(active===prevCard&&prevCard.disabled) nextCard.focus();
+    if(active===nextCard&&nextCard.disabled) prevCard.focus();
+    get("card-body").scrollTop=0;
+    fitEquation();
+  }
+  function review(n) {
+    let unit=n;
+    while(unit.level>2) unit=unit.parent;
+    unitName=/^\d+$/.test(unit.num)?"第 "+unit.num+" 章":(unit.num==="B"?"案例 ":"项目 ")+unit.num;
+    deck=all.filter(item=>item.card && item.key.startsWith(unit.key+"-"));
+    flip(deck.indexOf(n));
+  }
+  prevCard.onclick=()=>flip(page-1);
+  nextCard.onclick=()=>flip(page+1);
+  get("card-close").onclick=()=>dialog.close();
+  dialog.onclick=e=>{
+    if(e.target!==dialog) return;
+    const r=dialog.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) dialog.close();
+  };
+  dialog.onkeydown=e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey) return;
+    if(e.key==="ArrowRight"||e.key==="ArrowLeft") {
+      e.preventDefault();
+      flip(page+(e.key==="ArrowRight"?1:-1));
+    }
+  };
+  dialog.onclose=()=>{if(!dialog.open) formula.replaceChildren();};
+
   function create(n) {
     const node=n.element=el("div","map-node"), face=el("div","map-face");
     node.dataset.key=n.key; node.dataset.level=n.level;
-    if(n.fact) {
-      node.classList.add("map-fact");
-      node.tabIndex=-1;
-    }
+    if(n.fact) node.classList.add("map-fact");
     node.append(face);
     const branch=n.kids.length>0;
-    const title=branch ? el("button","map-toggle") : el("span","map-label");
+    const title=el(branch||n.card?"button":"span",branch?"map-toggle":"map-label");
     if(n.num) title.append(el("span","map-num",n.num));
     title.append(el("span","",n.label));
     face.append(title);
+    if(n.card) {
+      n.trigger=title;
+      title.setAttribute("aria-haspopup","dialog");
+      title.setAttribute("aria-controls","map-card");
+      title.title="查看公式、直观理解和应用例子";
+      title.append(icon("m9 5 7 7-7 7"));
+      title.onclick=()=>review(n);
+    }
     if(branch) {
       const arrow=el("span","map-arrow");
       arrow.append(icon("m9 5 7 7-7 7"));
@@ -73,7 +140,8 @@
       let next;
       switch(e.key) {
         case "ArrowRight":
-          if(n.kids.length && !expanded.has(n)) toggle(n);
+          if(n.card) review(n);
+          else if(n.kids.length && !expanded.has(n)) toggle(n);
           else next=n.kids[0];
           break;
         case "ArrowLeft":
@@ -85,7 +153,7 @@
         default: return;
       }
       e.preventDefault();
-      if(next) (next.button||next.link||next.element).focus({preventScroll:true});
+      if(next) (next.button||next.link||next.trigger).focus({preventScroll:true});
     };
     node.onfocusin=e=>{
       if(e.target.matches(":focus-visible") && !within(n)) center(n);
@@ -410,7 +478,10 @@
   },{passive:false});
 
   function show() {
-    if(!document.documentElement.classList.contains("map-open")) return;
+    if(!document.documentElement.classList.contains("map-open")) {
+      if(dialog.open) dialog.close();
+      return;
+    }
     if(!initialized) {
       vw=stage.clientWidth; vh=stage.clientHeight;
       initialized=true; reset();

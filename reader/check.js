@@ -130,8 +130,17 @@
     const targets=new Set([...doc.querySelectorAll(".lesson,.lesson h2,.lesson h3")].map(n=>n.id));
     for(const a of links) require(targets.delete(a.hash.slice(1)),"未知或重复的导图目标 "+a.hash);
     require(!targets.size && more.disabled,"导图缺少正文入口");
+    const triggers=doc.querySelectorAll(".map-fact button"), card=doc.getElementById("map-card");
+    require(triggers.length===346,"复习卡入口不齐");
+    triggers[0].click();
+    require(card.open && card.querySelector("math") && card.querySelector("#map-card-why").textContent,"复习卡缺失");
+    const example=doc.getElementById("map-card-example").textContent;
+    doc.getElementById("map-card-next").click();
+    require(example && example!==doc.getElementById("map-card-example").textContent,"复习卡翻页失败");
+    doc.getElementById("map-card-close").click();
+    require(!card.open,"复习卡关闭失败");
     require(doc.getElementById("start").hash===before,"展开导图改变了阅读记录");
-    line("思维导图 "+nodes.length+" 个节点、"+links.length+" 个正文入口及展开收起通过");
+    line("思维导图 "+nodes.length+" 个节点、"+links.length+" 个正文入口、"+triggers.length+" 张复习卡及翻页通过");
   }
 
   async function records() {

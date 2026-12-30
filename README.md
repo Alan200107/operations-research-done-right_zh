@@ -10,7 +10,9 @@
 
 **[打开横向交互导图](https://alan200107.github.io/operations-research-done-right_zh/#map)** · [在 GitHub 逐层展开](MINDMAP.md)
 
-从「运筹优化」出发，点标题或圆形箭头展开，再点一次收起。沿「数学规划与连续优化 → 从业务问题到数学模型 → 二元决策变量与指派费用 → 允许组合与禁配处理」展开，就能看到费用目标和高价代替禁配的风险。也可以搜索「互补松弛」「整数右端项」或「临界分位数」，按回车逐项定位。点小节旁的书本图标阅读原文，浏览器后退可回到原分支。
+点标题或圆形箭头逐层展开，再点一次收起。**点紫色要点打开复习卡**，可以同时看到核心公式、直观理解和一个具体算例。点「上一张」「下一张」或按左右方向键，就能连续复习本章。关闭卡片会回到原来的导图位置。需要看推导时，点小节旁的书本图标。
+
+例如，搜索「临界分位数」并按回车，展开第 18 章的对应小节。点开紫色要点，就能核对缺货和积压损失如何决定订货量。所有卡片都已嵌入单文件阅读版，离线也可使用。
 
 [![运筹优化思维导图，已展开第一篇的五章。点击打开交互版](reader/map-preview.png)](https://alan200107.github.io/operations-research-done-right_zh/#map)
 
@@ -150,7 +152,7 @@ Windows 可用 `py -3.12 -m venv .venv` 创建环境，在 PowerShell 中运行 
 
 [R1 复核结果](reader/verification-r1.md)记录了推理吞吐的观测窗口、异常时间表、独立实作基准和移动页面验收。单独复算项目 C 的 12 行基准与 36 次错标测试，运行 `python -m reader.check_serving`。用手排日志检查策略边界，运行 `python -m reader.check_policy`。
 
-正文保存在 `chapters/` 与 `projects/`。阅读和运行例题无需构建。`reader/map_topics.json` 按节号、练习类型或项目步骤保存导图内容，每项先写标题，再列要点。修改正文时请同步核对对应条目。维护者可在已安装 Pandoc 3.10.1 的环境中执行 `python reader/build.py`，用正文锚点和导图内容生成 `index.html` 与 `MINDMAP.md`。运行 `python reader/check.py` 检查链接、导图、题目数量、学时和可运行示例。
+正文保存在 `chapters/` 与 `projects/`。阅读和运行例题无需构建。`reader/map_topics.json` 按节号、练习类型或项目步骤保存导图内容，每项先写标题，再按行列出 `[要点, TeX 公式, 直观理解, 应用例子]`。修改正文时请同步核对对应条目。维护者可在已安装 Pandoc 3.10.1 的环境中执行 `python reader/build.py`，用正文锚点和导图内容生成 `index.html` 与 `MINDMAP.md`。运行 `python reader/check.py` 检查链接、导图、题目数量、学时和可运行示例。
 
 在 Chrome、Safari 或 Firefox 中打开[在线自测页](https://alan200107.github.io/operations-research-done-right_zh/reader/check.html)，点击「开始检查」即可核对章节跳转、公式排版、交互和学习记录恢复。自测使用独立的临时存档，结束时自动清除。
 
