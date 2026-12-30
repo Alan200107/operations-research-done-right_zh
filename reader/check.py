@@ -393,6 +393,7 @@ for log, duration, expected in [
     with TemporaryDirectory() as directory:
         count = examples(Path(directory))
     print(f"教材示例通过　{len(blocks)} 个 Python 代码块，{count} 个示例脚本，8 份排程、两次冲突测试与验解回归测试")
+    print(run("复习卡算例", "-O", "-m", "reader.check_cards"))
     print(run("组合验解", "-O", "-m", "reader.check_portfolio"))
     print(run("排程验解", "-O", "-m", "reader.check_workshop"))
     print(run("整数下界", "-O", "-m", "reader.check_bounds"))
