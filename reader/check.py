@@ -1,11 +1,17 @@
 """离线检查教材，并在独立 Python 进程运行仓库内的可信示例。"""
 import csv
+import json
 import re
 import subprocess
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import unquote, urlsplit
+
+if __package__:
+    from .map_data import build_map, markdown
+else:
+    from map_data import build_map, markdown
 
 ROOT = Path(__file__).resolve().parents[1]
 CHAPTERS = [f"chapters/{i:02}.md" for i in range(1, 23)]
@@ -266,6 +272,12 @@ def main():
     local += links("MINDMAP.md", outline)
     require(outline.count("<details") == outline.count("</details>") > 0, "仓库导图折叠区不完整")
     page = (ROOT / "index.html").read_text(encoding="utf-8")
+    toc = docs["README.md"].split("## 全书目录")[1].split("## 实验与复核")[0]
+    groups = re.split(r'### (第.篇　.+?)　·　(\d+) 小时\n', toc)[1:]
+    tree = build_map(groups, page)
+    embedded = re.search(r'<script id="map-data" type="application/json">(.*?)</script>', page, re.S)
+    require(embedded and json.loads(embedded[1]) == tree and markdown(tree) == outline,
+            "导图与源数据不同步，请重新运行 reader/build.py")
     anchors = re.findall(r'<article class="page lesson" id="([^"]+)"|<h[23] id="((?:ch\d+|c[ABC])-s\d+)"', page)
     targets = re.findall(r"operations-research-done-right_zh/#((?:ch\d+|c[ABC])(?:-s\d+)?)\)", outline)
     require(sorted(targets) == sorted(a or b for a,b in anchors) and len(targets) > 300,

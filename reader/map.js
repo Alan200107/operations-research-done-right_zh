@@ -17,8 +17,8 @@
     return item;
   };
   function tree(data,key="0",parent=null,level=0) {
-    const {label,num,target}=data;
-    const n={label,num,target,key,parent,level};
+    const {label,num,target,alias,fact}=data;
+    const n={label,num,target,alias,fact,key,parent,level};
     all.push(n);
     n.kids=(data.children||[]).map((child,i)=>tree(child,key+"-"+i,n,level+1));
     return n;
@@ -33,6 +33,10 @@
   function create(n) {
     const node=n.element=el("div","map-node"), face=el("div","map-face");
     node.dataset.key=n.key; node.dataset.level=n.level;
+    if(n.fact) {
+      node.classList.add("map-fact");
+      node.tabIndex=-1;
+    }
     node.append(face);
     const branch=n.kids.length>0;
     const title=branch ? el("button","map-toggle") : el("span","map-label");
@@ -60,7 +64,7 @@
     }
     if(n.parent) {
       n.path=document.createElementNS(svgNS,"path");
-      n.path.setAttribute("stroke",["","#a8b4ff","#aac1e4","#8fceb5","#e2bb94"][n.level]);
+      n.path.setAttribute("stroke",n.fact?"#bdaae2":["","#a8b4ff","#aac1e4","#8fceb5","#e2bb94"][n.level]);
       n.path.setAttribute("stroke-width","1.6");
     }
     node.onkeydown=e=>{
@@ -81,7 +85,7 @@
         default: return;
       }
       e.preventDefault();
-      if(next) (next.button||next.link).focus({preventScroll:true});
+      if(next) (next.button||next.link||next.element).focus({preventScroll:true});
     };
     node.onfocusin=e=>{
       if(e.target.matches(":focus-visible") && !within(n)) center(n);
@@ -135,7 +139,9 @@
     const columns=[];
     for(const n of shown) {
       n.w=n.element.offsetWidth; n.h=n.element.offsetHeight;
-      n.arrow=n.element.querySelector(".map-arrow")?.offsetWidth||0;
+      // 要点没有独立锚点，展示它时把所属小节的书本与收起箭头留在屏幕内。
+      n.controls=n.kids[0]?.fact ? n.w-n.link.offsetLeft :
+        n.element.querySelector(".map-arrow")?.offsetWidth||0;
       columns[n.level]=Math.max(columns[n.level]||0,n.w);
     }
     const gap=mobile()?24:76, x=[0];
@@ -189,18 +195,21 @@
     if(!pointers.size && !shown.some(inView)) keepVisible(nearest(),Math.min(vw,vh)*.22);
     world.classList.toggle("smooth",smooth);
     world.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`;
-    get("scale").textContent=Math.round(scale*100)+"%";
-    get("plus").disabled=scale>=2.5; get("minus").disabled=scale<=.012;
+    get("scale").textContent=(scale<.01?(scale*100).toFixed(1):Math.round(scale*100))+"%";
+    get("plus").disabled=scale>=2.5; get("minus").disabled=scale<=minScale();
   }
   function zoom(next,x=vw/2,y=vh/2,smooth=true) {
     automatic=false;
-    next=clamp(next,.012,2.5);
+    next=clamp(next,minScale(),2.5);
     tx=x-(x-tx)*next/scale; ty=y-(y-ty)*next/scale;
     scale=next; paint(smooth);
   }
+  function minScale() {
+    return Math.min(.012,Math.max(1,vh-36)/height);
+  }
   function fitScale() {
     const pad=mobile()?22:76;
-    return clamp(Math.min((vw-pad)/width,(vh-36)/height),.012,1);
+    return clamp(Math.min((vw-pad)/width,(vh-36)/height),minScale(),1);
   }
   function fit(smooth=true,initial=false) {
     automatic=true;
@@ -217,10 +226,11 @@
     selected=n;
     trail.replaceChildren();
     const items=[];
-    for(let item=n;item;item=item.parent) items.unshift(item);
+    // 要点本身已在画布上。路径末尾保留它的出处，窄屏也能读到小节名。
+    for(let item=n.fact?n.parent:n;item;item=item.parent) items.unshift(item);
     for(const item of items) {
       const b=el("button");
-      b.append(el("span","",item.label));
+      b.append(el("span","",item.num?.includes(".")?item.num+" "+item.label:item.label));
       b.title="定位到"+item.label;
       b.onclick=()=>center(item);
       if(item!==root) trail.append(el("span","","›"));
@@ -233,6 +243,11 @@
   function center(n) {
     crumbs(n);
     if(automatic && fitScale()>=.82 && found===n) return fit();
+    if(n.fact) {
+      reveal(n.parent,tx+n.parent.x*scale,vh/2);
+      if(!within(n)) {keepVisible(n);paint();}
+      return;
+    }
     scale=Math.min(Math.max(1,scale),(vw-26)/n.w);
     tx=vw/2-(n.x+n.w/2)*scale; ty=vh/2-n.y*scale;
     paint();
@@ -245,7 +260,7 @@
     const right=Math.max(...group.map(c=>c.x+c.w));
     const edge=mobile()?10:22, pad=vh<330?8:16;
     const both=(vw-2*edge)/(right-n.x);
-    const arrowLeft=n.visible.length ? n.x+n.w-n.arrow : n.x;
+    const arrowLeft=n.visible.length ? n.x+n.w-n.controls : n.x;
     const y1=a.y-a.h/2, y2=b.y+b.h/2;
     const vertical=(vh-2*pad)/(y2-y1);
     // 至少保留父节点的整个收起箭头、下一列文字与右侧按钮。
@@ -315,12 +330,16 @@
   get("scale").onclick=()=>zoom(1);
   get("reset").onclick=reset;
   let matches=[], match=-1;
-  const normal=s=>s.normalize("NFKC").toLowerCase().replace(/\s+/g,"");
+  const normal=s=>s.normalize("NFKC").toLowerCase().replace(/\s+/g,"")
+    .replaceAll("−","-").replaceAll("≤","<=").replaceAll("≥",">=");
   function find() {
     const q=normal(search.value);
     if(found) found.element.classList.remove("found");
     found=null; match=-1;
-    matches=q ? all.filter(n=>normal((n.num||"")+n.label).includes(q)) : [];
+    // 优先定位概念标题，仍能按原文标题或某条公式查找。
+    matches=q ? all.filter(n=>normal((n.num||"")+n.label).includes(q) ||
+      (n.alias&&normal((n.num||"")+n.alias).includes(q)))
+      .sort((a,b)=>Number(!!a.fact)-Number(!!b.fact)) : [];
     get("hits").textContent=q ? (matches.length?matches.length+" 项":"未找到") : "";
     get("next").hidden=!matches.length;
   }

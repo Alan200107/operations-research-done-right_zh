@@ -10,7 +10,7 @@ import subprocess
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
-from map_data import build_map
+from map_data import build_map, markdown
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -152,7 +152,8 @@ refs = "## 实验与复核" + README.split("## 实验与复核")[1].split("## �
 guide = README.split("## 怎样使用这本书", 1)[1].split("\n## ", 1)[0].strip()
 intro = "\n\n".join(guide.split("\n\n")[:2]) + "\n\n" + toc.split("### 第一篇")[0].strip()
 pages = ''.join(article(file, i) for i, file in enumerate(PAGES))
-mindmap = build_map(ROOT, groups, pages)
+mindmap = build_map(groups, pages)
+(ROOT / "MINDMAP.md").write_text(markdown(mindmap), encoding="utf-8")
 template = (HERE / "shell.html").read_text(encoding="utf-8")
 for part in ("fast", "challenge", "map"):
     template = template.replace("@@" + part.upper() + "@@", (HERE / (part + ".html")).read_text(encoding="utf-8"))

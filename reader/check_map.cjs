@@ -43,8 +43,11 @@ async function inventory(page) {
       if (target) {
         if (!expected.has(target) || expected.get(target)!==parent)
           throw Error("未知、重复或错挂的正文链接 "+target);
+        if (document.getElementById(target).tagName==="H3" &&
+            (!children.length || !children.every(c=>c.fact))) throw Error("缺少小节要点 "+target);
         expected.delete(target);
       }
+      if (n.fact && (target || children.length || !parent)) throw Error("错误的要点层级 "+key);
       entries[key]={label,target:target||null,branch:children.length>0};
       children.forEach((child,i)=>visit(child,key+"-"+i,target||parent));
     }
@@ -138,6 +141,48 @@ async function keepSearch(page) {
   await reachable(page,".found .map-read");
 }
 
+async function topics(page,narrow) {
+  // 原标题、导图标题和公式都应能找回同一份教材中的小节。
+  for(const [term,id] of [
+    ["分清三个数的来源","ch14-s6"],["两个时钟","ch21-s4"],
+    ["整数右端项","ch09-s8"],["Slater","ch05-s8"]
+  ]) {
+    await page.fill("#map-search",term);
+    await page.press("#map-search","Enter");
+    await settle(page);
+    await reachable(page,'.found .map-read[href="#'+id+'"]');
+  }
+  for(const [term,id] of [
+    ["未必是原整数问题","ch12-s7"],["F(q-1) <=","ch18-s8"],
+    ["p max{V(k)","ch19-s7"],["L＝λW","cC-s4"],["λ＝(5b−1)/4","ch05-s11"]
+  ]) {
+    await page.fill("#map-search",term);
+    await page.press("#map-search","Enter");
+    await settle(page);
+    await reachable(page,".map-fact.found .map-face");
+    const key=await page.getAttribute(".map-fact.found","data-key");
+    const parent=key.slice(0,key.lastIndexOf("-"));
+    await reachable(page,node(parent)+' .map-read[href="#'+id+'"]');
+    await reachable(page,node(parent)+" .map-arrow");
+  }
+  const source='.map-node:has(.map-read[href="#ch05-s11"])';
+  if(!narrow) {
+    await page.press(source+" .map-toggle","ArrowRight");
+    assert.ok(await page.locator(".map-fact:focus").count(),"无法用方向键进入要点");
+    await page.keyboard.press("ArrowLeft");
+    assert.ok(await page.locator(source+" .map-toggle:focus").count(),"无法返回要点所属小节");
+  }
+  await page.locator(source+" .map-read")[narrow?"tap":"click"]();
+  await page.waitForSelector("#ch05-s11:visible");
+  await page.goBack();
+  await page.waitForSelector(".map-fact.found:visible");
+  await settle(page);
+  await reachable(page,".map-fact.found .map-face");
+  await page.click("#map-reset");
+  await settle(page);
+  console.log("原文标题、概念与公式检索、要点定位及其原文往返通过");
+}
+
 async function desktop(page) {
   const before=await page.getAttribute("#start","href");
   const progress=await page.textContent("#status");
@@ -227,6 +272,7 @@ async function desktop(page) {
   await settle(page);
   const back=await link.boundingBox();
   assert.ok(Math.abs(pos.x-back.x)<3 && Math.abs(pos.y-back.y)<3,"返回后定位丢失");
+  await topics(page,false);
   await page.click("#map-to-book");
   await page.waitForSelector("#home:visible");
   console.log("键盘、搜索、正文跳转、历史返回和学习记录隔离通过");
@@ -369,6 +415,7 @@ async function mobile(page) {
     assert.equal(await page.locator(node("0-6-0-0")).count(),0);
   }
   await resize(320,568);
+  await topics(page,true);
   await tap("#map-reset");
   for(let i=0;i<4 && await page.isEnabled("#map-more");i++) await tap("#map-more");
   await geometry(page,await inventory(page));
