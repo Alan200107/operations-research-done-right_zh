@@ -27,6 +27,7 @@
   let shown=[], selected=root, found=null, width=0, height=0, vw=0, vh=0;
   let scale=1, tx=0, ty=0, initialized=false, automatic=true;
   const mobile=()=>stage.clientWidth<=680;
+  const touch=()=>matchMedia("(pointer: coarse)").matches;
   const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 
   function create(n) {
@@ -51,6 +52,10 @@
       a.title="阅读原文 · "+n.label;
       a.setAttribute("aria-label",a.title);
       a.append(icon("M12 6c-3-2-7-2-10-1v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14"));
+      // 在原文中旋转屏幕或收起地址栏后，返回时仍需看得到这个入口。
+      a.onclick=e=>{
+        if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey) crumbs(n);
+      };
       face.append(a); n.link=a;
     }
     if(n.parent) {
@@ -90,7 +95,7 @@
     for (const c of n.visible) {
       const child=arrange(c);
       c.offset=Math.max(0,...child.top.slice(0,bottom.length).map((y,i)=>
-        bottom[i]+(n.level+i===0 ? 19 : 14)-y));
+        bottom[i]+(vh<330 ? 10 : n.level+i===0 ? 19 : 14)-y));
       child.top.forEach((y,i)=>{
         if(top[i]===undefined) top[i]=c.offset+y;
         bottom[i]=c.offset+child.bottom[i];
@@ -130,9 +135,10 @@
     const columns=[];
     for(const n of shown) {
       n.w=n.element.offsetWidth; n.h=n.element.offsetHeight;
+      n.arrow=n.element.querySelector(".map-arrow")?.offsetWidth||0;
       columns[n.level]=Math.max(columns[n.level]||0,n.w);
     }
-    const gap=mobile()?32:76, x=[0];
+    const gap=mobile()?24:76, x=[0];
     columns.forEach((w,i)=>x.push(x[i]+w+gap));
     width=x.at(-1)-gap;
     const {top,bottom}=arrange(root);
@@ -140,11 +146,14 @@
     height=Math.max(...bottom)-min;
     for(const n of shown) {
       const p=n.parent;
-      n.x=x[n.level]; n.y=p ? p.y+n.offset : -min;
+      // 小屏将已展开分支的箭头贴近下一列，避免同列的长标题把它挤出屏幕。
+      n.x=x[n.level]+(mobile()&&n.visible.length ? columns[n.level]-n.w : 0);
+      n.y=p ? p.y+n.offset : -min;
       n.element.style.transform=`translate(${n.x}px,${n.y-n.h/2}px)`;
       if(!p) continue;
-      const start=p.x+p.w, half=(n.x-start)*.48;
-      n.path.setAttribute("d",`M${start} ${p.y} C${start+half} ${p.y},${n.x-half} ${n.y},${n.x} ${n.y}`);
+      // 只在两列之间弯曲，较短的节点用水平线接到列边界。
+      const right=x[n.level], left=right-gap, half=gap*.48;
+      n.path.setAttribute("d",`M${p.x+p.w} ${p.y}H${left} C${left+half} ${p.y},${right-half} ${n.y},${right} ${n.y}H${n.x}`);
     }
     get("more").disabled=!shown.some(n=>n.kids.length&&!expanded.has(n));
     get("less").disabled=!expanded.has(root);
@@ -152,11 +161,32 @@
 
   const within=n=>tx+n.x*scale>=5 && tx+(n.x+n.w)*scale<=vw-5 &&
     ty+(n.y-n.h/2)*scale>=5 && ty+(n.y+n.h/2)*scale<=vh-5;
+  function nearest() {
+    let closest=root, best=Infinity;
+    for(const n of shown) {
+      const dx=tx+(n.x+n.w/2)*scale-vw/2, dy=ty+n.y*scale-vh/2;
+      const d=dx*dx+dy*dy;
+      if(d<best) {best=d; closest=n;}
+    }
+    return closest;
+  }
+  function keepVisible(n,margin=10) {
+    // 若放大后的节点本身超过屏幕，只移动到露出足够内容，保留手动缩放。
+    const dx=Math.min(margin,(vw-n.w*scale)/2), dy=Math.min(margin,(vh-n.h*scale)/2);
+    tx=clamp(tx,dx-n.x*scale,vw-dx-(n.x+n.w)*scale);
+    ty=clamp(ty,dy-(n.y-n.h/2)*scale,vh-dy-(n.y+n.h/2)*scale);
+  }
+  function inView(n) {
+    const x=tx+n.x*scale,y=ty+n.y*scale;
+    const visible=Math.min(vw,x+n.w*scale)-Math.max(0,x);
+    return visible>=Math.min(vw/3,n.w*scale*.6) && Math.abs(y-vh/2)<=Math.max(0,(vh-n.h*scale)/2);
+  }
   function paint(smooth=true) {
-    // 保留部分画面，防止拖动过头后找不到导图。
     const mx=Math.min(55,width*scale/2), my=Math.min(50,height*scale/2);
     tx=clamp(tx,mx-width*scale,vw-mx);
     ty=clamp(ty,my-height*scale,vh-my);
+    // 树的包围矩形有大块空角。手势结束后按实际节点限位，而非只检查矩形。
+    if(!pointers.size && !shown.some(inView)) keepVisible(nearest(),Math.min(vw,vh)*.22);
     world.classList.toggle("smooth",smooth);
     world.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`;
     get("scale").textContent=Math.round(scale*100)+"%";
@@ -172,10 +202,15 @@
     const pad=mobile()?22:76;
     return clamp(Math.min((vw-pad)/width,(vh-36)/height),.012,1);
   }
-  function fit(smooth=true) {
+  function fit(smooth=true,initial=false) {
     automatic=true;
     scale=fitScale();
+    // 横屏首开仍要看清首篇和根节点。「适应屏幕」按钮则始终展示全图。
+    if(initial) scale=Math.max(scale,Math.min(.82,(vw-18)/width));
     tx=(vw-width*scale)/2; ty=(vh-height*scale)/2;
+    if(initial && height*scale>vh) {
+      ty=Math.min(12,vh-8-(root.y+root.h/2)*scale);
+    }
     paint(smooth);
   }
   function crumbs(n) {
@@ -207,53 +242,70 @@
     if(automatic && fitScale()>=.82) return fit();
     const group=n.visible.length?n.visible:[n];
     const a=group[0], b=group.at(-1);
-    const wide=Math.max(...group.map(c=>c.w));
-    const edge=mobile()?12:26;
-    const both=(vw-2*edge)/(a.x+wide-n.x);
-    if(automatic && mobile()) scale=both>=.82 ? Math.min(1,both) : 1;
-    scale=Math.min(Math.max(.82,scale),(vw-2*edge)/wide);
-    tx=wasX-n.x*scale; ty=wasY-n.y*scale;
-    const right=a.x+wide;
-    const left=(right-n.x)*scale<=vw-2*edge?n.x:a.x;
-    tx=clamp(tx,edge-left*scale,vw-edge-right*scale);
+    const right=Math.max(...group.map(c=>c.x+c.w));
+    const edge=mobile()?10:22, pad=vh<330?8:16;
+    const both=(vw-2*edge)/(right-n.x);
+    const arrowLeft=n.visible.length ? n.x+n.w-n.arrow : n.x;
     const y1=a.y-a.h/2, y2=b.y+b.h/2;
-    ty=(y2-y1)*scale<=vh-2*edge ?
-      clamp(ty,edge-y1*scale,vh-edge-y2*scale) : vh/2-n.y*scale;
+    const vertical=(vh-2*pad)/(y2-y1);
+    // 至少保留父节点的整个收起箭头、下一列文字与右侧按钮。
+    if(automatic) scale=1;
+    scale=Math.min(Math.max(.82,scale),(vw-2*edge)/(right-arrowLeft));
+    if(both>=.82) scale=Math.min(scale,both);
+    if(vertical>=.8) scale=Math.min(scale,vertical);
+    tx=wasX-n.x*scale; ty=wasY-n.y*scale;
+    const left=scale<=both?n.x:arrowLeft;
+    tx=clamp(tx,edge-left*scale,vw-edge-right*scale);
+    if(mobile() && n!==root) ty=vh/2-n.y*scale;
+    // 短屏放不下整组时优先展示开头；多支展开后若相距很远则保留父节点。
+    if(scale<=vertical) ty=clamp(ty,pad-y1*scale,vh-pad-y2*scale);
+    else if((n.y+n.h/2-y1)*scale<=vh-2*pad) ty=pad-y1*scale;
+    else ty=vh/2-n.y*scale;
     if(width*scale<vw-2*edge) tx=(vw-width*scale)/2;
-    if(mobile() && width*scale>vw && n!==root) ty=vh/2-n.y*scale;
-    else if(height*scale<vh-2*edge) ty=(vh-height*scale)/2;
+    if(!mobile() && height*scale<vh-2*pad) ty=(vh-height*scale)/2;
     paint();
   }
   function toggle(n) {
-    const x=tx+n.x*scale, y=ty+n.y*scale;
+    // 收回一层时退回父分支，方便直接选择相邻标题。
+    const focus=expanded.has(n) && n.parent ? n.parent : n;
+    const x=tx+focus.x*scale, y=ty+focus.y*scale;
     if(expanded.has(n)) expanded.delete(n); else expanded.add(n);
-    crumbs(n); layout();
-    if(n===root && shown.length<=13) fit();
-    else reveal(n,x,y);
+    crumbs(focus); layout();
+    if(focus===root && shown.length<=13) {
+      fit(true,true);
+      if(!inView(n)) {keepVisible(n); paint();}
+    } else {
+      reveal(focus,x,y);
+      if(n!==focus && !within(n)) {keepVisible(n); paint();}
+    }
   }
   function changeDepth(more) {
     const branches=shown.filter(n=>n.kids.length&&expanded.has(n)!==more);
     const depth=(more?Math.min:Math.max)(...branches.map(n=>n.level));
-    branches.filter(n=>n.level===depth).forEach(n=>{
+    const changing=branches.filter(n=>n.level===depth);
+    // 逐层操作以正在阅读的分支为准。搜索到其他篇时不能跳回第一篇。
+    let focus=selected;
+    if(!inView(focus)) focus=nearest();
+    if(focus.level<depth && focus!==found) {
+      focus=changing.find(n=>n.key.startsWith(focus.key+"-"))||focus;
+    }
+    if(!more && changing.includes(focus.parent)) focus=focus.parent;
+    const x=tx+focus.x*scale, y=ty+focus.y*scale;
+    changing.forEach(n=>{
       if(more) expanded.add(n); else expanded.delete(n);
     });
     // 全局收起时移除更深的展开记忆，手动合上单个分支则保留。
     if(!more) for(const n of expanded) if(n.level>=depth) expanded.delete(n);
-    while(selected.parent&&!expanded.has(selected.parent)) selected=selected.parent;
+    crumbs(focus);
     layout();
-    if(!shown.includes(selected)) selected=root;
-    crumbs(selected);
-    if(shown.length<=13) fit();
-    else {
-      const focus=shown.find(n=>n.level===depth&&n.kids.length&&n.key.startsWith(selected.key))||
-        shown.find(n=>n.level===depth&&n.kids.length)||root;
-      reveal(focus,tx+focus.x*scale,ty+focus.y*scale);
-    }
+    if(shown.length<=13 && fitScale()>=.72) fit();
+    else if((changing.includes(focus)||focus.visible.length) && focus!==found) reveal(focus,x,y);
+    else {tx=x-focus.x*scale;ty=y-focus.y*scale;keepVisible(focus);paint();}
   }
   function reset() {
     expanded.clear(); expanded.add(root);
     if(vw>=780 && vh>=495) expanded.add(root.kids[0]);
-    search.value=""; find(); crumbs(root); layout(); fit(false);
+    search.value=""; find(); crumbs(root); layout(); fit(false,true);
   }
   get("more").onclick=()=>changeDepth(true);
   get("less").onclick=()=>changeDepth(false);
@@ -262,7 +314,7 @@
   get("plus").onclick=()=>zoom(scale*1.25);
   get("scale").onclick=()=>zoom(1);
   get("reset").onclick=reset;
-let matches=[], match=-1;
+  let matches=[], match=-1;
   const normal=s=>s.normalize("NFKC").toLowerCase().replace(/\s+/g,"");
   function find() {
     const q=normal(search.value);
@@ -279,7 +331,7 @@ let matches=[], match=-1;
     for(let n=found.parent;n;n=n.parent) expanded.add(n);
     layout(); center(found);
     get("hits").textContent=(match+1)+" / "+matches.length;
-    if(mobile()) search.blur();
+    if(mobile() || touch()) search.blur();
   }
   search.oninput=find;
   search.onkeydown=e=>{
@@ -315,8 +367,11 @@ let matches=[], match=-1;
     zoom(prev.d>0 ? scale*now.d/prev.d : scale,now.x,now.y,false);
   });
   const stop=e=>{
-    pointers.delete(e.pointerId);
-    if(!pointers.size) stage.classList.remove("dragging");
+    if(!pointers.delete(e.pointerId)) return;
+    if(!pointers.size) {
+      stage.classList.remove("dragging");
+      if(dragged) paint();
+    }
   };
   window.addEventListener("pointerup",stop);
   window.addEventListener("pointercancel",stop);
@@ -341,9 +396,19 @@ let matches=[], match=-1;
       vw=stage.clientWidth; vh=stage.clientHeight;
       initialized=true; reset();
     } else if(vw!==stage.clientWidth||vh!==stage.clientHeight) {
+      const focus=inView(selected) ? selected : nearest();
+      const oldWidth=vw, oldHeight=vh;
+      const x=(tx+(focus.x+focus.w/2)*scale)/vw, y=(ty+focus.y*scale)/vh;
       layout();
-      if(automatic && ((selected===root && shown.length<=13) || fitScale()>=.82)) fit(false);
-      else center(selected);
+      if(automatic && selected===root && shown.length<=13) return fit(false,true);
+      if(oldWidth===vw && (oldHeight<330)===(vh<330)) {
+        // 地址栏或键盘改变可用高度时保留横向位置。
+        ty+=(vh-oldHeight)/2;
+      } else {
+        scale=Math.min(scale,(vw-20)/focus.w);
+        tx=x*vw-(focus.x+focus.w/2)*scale; ty=y*vh-focus.y*scale;
+      }
+      keepVisible(focus); paint(false);
     }
   }
   // 同一阅读页内返回导图时，保留展开状态、搜索结果与视口。无需写学习存档。

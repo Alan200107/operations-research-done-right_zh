@@ -37,11 +37,15 @@ html.map-open {overflow:hidden;overscroll-behavior:none}
 #map-world,#map-lines,#map-nodes {position:absolute;top:0;left:0;transform-origin:0 0;overflow:visible}
 #map-world {width:0;height:0}
 #map-lines {fill:none;stroke-linecap:round;pointer-events:none}
-#map-lines path {transition:d .22s ease-out}
+/* 节点与连线同时就位，只移动整个画布，避免新节点从原点飞过其他分支。 */
+@keyframes map-appear {from {opacity:0} to {opacity:1}}
+@media(prefers-reduced-motion:no-preference) {
+  .map-node,#map-lines path {animation:map-appear .14s ease-out}
+}
 #map-stage.dragging,#map-stage.dragging * {cursor:grabbing!important}
 .map-node {position:absolute;top:0;left:0;display:flex;align-items:center;width:max-content;
   --node:#3e4751;--edge:#a5b9cf;--badge:#b7c9dc;--arrow:#414952;
-  transition:transform .22s ease-out;line-height:1.4}
+  line-height:1.4}
 #map-world.smooth {transition:transform .22s ease-out}
 .map-node[data-level="0"] {--node:#505475;--edge:#adb6ff;--arrow:#494d67}
 .map-node[data-level="1"] {--node:#3e4853;--edge:#a7baef;--badge:#bdcdf1;--arrow:#3f4955}
@@ -95,13 +99,13 @@ html.map-open {overflow:hidden;overscroll-behavior:none}
   #map-search {font-size:16px}
   .map-depth {margin-left:auto}
   #map .map-depth button,#map #map-reset {padding:0 9px}
-  #map .map-node[data-level="0"] .map-toggle {font-size:20px;padding:13px 14px}
-  #map .map-node[data-level="1"] .map-toggle {font-size:15px;padding:13px 12px;gap:8px}
+  #map .map-node[data-level="0"] .map-toggle {font-size:20px;padding:13px 10px}
+  #map .map-node[data-level="1"] .map-toggle {font-size:15px;padding:11px 9px;gap:6px}
   #map .map-node .map-face {max-width:min(302px,79vw)}
   #map .map-node:has(.map-arrow) {padding-right:40px}
   #map .map-arrow {width:32px;height:32px}
   .map-foot {flex-wrap:wrap;justify-content:center;gap:8px;padding:4px 10px max(12px,env(safe-area-inset-bottom))}
-  #map-help,#map-trail {justify-content:center;width:100%;font-size:12px;gap:5px;min-height:28px}
+  #map-help,#map-trail {justify-content:center;width:100%;font-size:12px;gap:5px;min-height:32px}
   #map #map-trail {justify-content:flex-start;gap:0}
   #map #map-trail button {max-width:38vw}
   #map-help span+span:before {margin-right:5px}
@@ -113,10 +117,25 @@ html.map-open {overflow:hidden;overscroll-behavior:none}
   .map-head {min-height:0;padding-block:4px}
   .map-foot {padding-block:4px}
   #map #map-help {display:none}
-  #map .map-zoom button:only-child {margin-left:auto}
   #map .map-zoom button {height:33px}
 }
+@media(max-height:510px) and (orientation:landscape) {
+  #map .map-head {flex-wrap:nowrap;gap:8px}
+  #map .map-find {order:0;width:auto;flex:1;min-width:0;max-width:280px;margin-left:auto}
+  #map .map-depth {margin-left:0}
+  #map #map-title,#map #map-to-book span {display:none}
+  #map .map-foot {gap:6px;padding:4px 12px;flex-wrap:nowrap}
+  #map #map-trail {max-width:calc(100% - 204px)}
+  .map-zoom {margin-left:auto}
+  #map .map-node .map-face {min-height:40px}
+  #map button.map-toggle,#map .map-node[data-level="1"] .map-toggle,#map .map-label {padding-block:8px}
+}
+@media(pointer:coarse) and (min-width:681px) {
+  #map .map-node:has(.map-arrow) {padding-right:40px}
+  #map .map-arrow {width:32px;height:32px}
+  #map-search {font-size:16px}
+}
 @media(prefers-reduced-motion:reduce) {
-  #map *,#map #map-world.smooth,#map #map-lines path {transition:none}
+  #map *,#map #map-world.smooth,#map .map-arrow svg {transition:none}
 }
 @media print {#map {display:none!important}}

@@ -83,6 +83,61 @@ async function geometry(page,entries) {
   return nodes.length;
 }
 
+// Playwright 的 visible 只要求有尺寸。另查整个按钮在画布内且实际命中它。
+async function reachable(page,selector) {
+  const ok=await page.locator(selector).evaluate(e=>{
+    const r=e.getBoundingClientRect(), s=document.querySelector("#map-stage").getBoundingClientRect();
+    return r.left>=s.left-1 && r.top>=s.top-1 && r.right<=s.right+1 && r.bottom<=s.bottom+1 &&
+      e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+  });
+  assert.ok(ok,"无法直接点击 "+selector+" "+JSON.stringify(page.viewportSize()));
+}
+
+async function noBlank(page) {
+  await settle(page);
+  assert.ok(await page.evaluate(()=>{
+    const s=document.querySelector("#map-stage").getBoundingClientRect();
+    return [...document.querySelectorAll(".map-face")].some(n=>{
+      const b=n.getBoundingClientRect();
+      return Math.min(s.right,b.right)-Math.max(s.left,b.left)>=Math.min(44,b.width*.5) &&
+        Math.min(s.bottom,b.bottom)-Math.max(s.top,b.top)>=Math.min(24,b.height*.5);
+    });
+  }),"平移或缩放后整张导图离屏");
+}
+
+async function connections(page) {
+  const bad=await page.evaluate(()=>{
+    const boxes=[...document.querySelectorAll(".map-node")].map(n=>{
+      const {e:x,f:y}=new DOMMatrix(n.style.transform);
+      return [x,x+n.offsetWidth,y,y+n.offsetHeight,n.dataset.key];
+    });
+    const paths=document.querySelectorAll("#map-lines path");
+    if(paths.length!==boxes.length-1) throw Error("连线数量不匹配");
+    for(const line of paths) {
+      const len=line.getTotalLength(), r=line.getBBox();
+      const near=boxes.filter(([l,b,t,d])=>l<r.x+r.width && b>r.x && t<r.y+r.height && d>r.y);
+      for(let step=2;step<len-1;step+=3) {
+        const {x,y}=line.getPointAtLength(step);
+        for(const [l,b,t,d,key] of near) if(x>l+1&&x<b-1&&y>t+1&&y<d-1) return key;
+      }
+    }
+    return "";
+  });
+  assert.ok(!bad,"连线穿过节点 "+bad);
+}
+
+async function keepSearch(page) {
+  await page.fill("#map-search","航空货运");
+  await page.press("#map-search","Enter");
+  for(const id of ["more","more","more","less","less"]) {
+    await settle(page);
+    await reachable(page,".found .map-read");
+    if(await page.isEnabled("#map-"+id)) await page.click("#map-"+id);
+  }
+  await settle(page);
+  await reachable(page,".found .map-read");
+}
+
 async function desktop(page) {
   const before=await page.getAttribute("#start","href");
   const progress=await page.textContent("#status");
@@ -127,6 +182,11 @@ async function desktop(page) {
     await settle(page);
   }
   assert.equal(await geometry(page,entries),total);
+  await connections(page);
+  await page.mouse.move(stageBox.x+100,stageBox.y+100);
+  await page.mouse.wheel(7500,30000);
+  await page.waitForTimeout(110);
+  await noBlank(page);
   await page.click("#map-less");
   await settle(page);
   assert.ok(await count(page)<total,"收起一层未生效");
@@ -141,6 +201,9 @@ async function desktop(page) {
   await page.click("#map-minus");
   await settle(page);
   assert.ok(await rootWidth()<large);
+  await page.click("#map-reset");
+  await settle(page);
+  await keepSearch(page);
   await page.click("#map-reset");
   await settle(page);
   console.log("逐层展开与收起、缩放、层级和防重叠通过",total,"个节点");
@@ -207,6 +270,40 @@ async function destinations(browser) {
   } finally {await ctx.close();}
 }
 
+// Chrome 的触控协议提供两根独立的触点，验证实际的 pointer 事件序列。
+async function gestures(page) {
+  const client=await page.context().newCDPSession(page);
+  const send=(type,points)=>client.send("Input.dispatchTouchEvent",{
+    type,touchPoints:points.map(([x,y],id)=>({x,y,id}))
+  });
+  const box=await page.locator("#map-stage").boundingBox();
+  const x=box.x+box.width/2, y=box.y+box.height/2;
+  const arrow=()=>page.locator(node("0")+" .map-arrow").boundingBox();
+  const pinch=async(start,end)=>{
+    const pair=r=>[[x-r,y],[x+r,y]];
+    await send("touchStart",pair(start));
+    for(let i=1;i<=8;i++) await send("touchMove",pair(start+(end-start)*i/8));
+    await send("touchEnd",[]);
+    await noBlank(page);
+  };
+  const initial=await arrow();
+  await pinch(40,80);
+  assert.ok(Math.abs((await arrow()).width/initial.width-2)<.04);
+  await pinch(80,40);
+  const before=await arrow();
+  assert.ok(Math.abs(before.x-initial.x)<2 && Math.abs(before.y-initial.y)<2,"缩放中心漂移");
+  assert.equal(await page.evaluate(()=>visualViewport.scale),1);
+  const px=before.x+before.width/2,py=before.y+before.height/2;
+  await send("touchStart",[[px,py]]);
+  for(let i=1;i<=8;i++) await send("touchMove",[[px+10*i,py+3*i]]);
+  await send("touchEnd",[]);
+  await settle(page);
+  const after=await arrow();
+  assert.ok(Math.abs(after.x-before.x-80)<2 && Math.abs(after.y-before.y-24)<2,"触控拖动漂移");
+  assert.equal(await count(page),8,"从按钮起拖导致误触");
+  await client.detach();
+}
+
 async function mobile(page) {
   await page.waitForSelector("#map-stage:visible");
   await settle(page);
@@ -223,7 +320,66 @@ async function mobile(page) {
   await settle(page);
   assert.equal(await page.getAttribute(first,"aria-expanded"),old==="true"?"false":"true");
   assert.equal(new URL(page.url()).hash,"#map");
-  console.log("窄屏直达、触控箭头和标题切换通过");
+  const arrow=k=>node(k)+" .map-arrow";
+  const tap=async selector=>{await page.tap(selector);await settle(page);};
+  const resize=async(width,height)=>{await page.setViewportSize({width,height});await settle(page);};
+  await reachable(page,arrow("0-0"));
+  for(const k of ["0-0-0","0-0-0-2"]) {
+    await tap(arrow(k));
+    await reachable(page,arrow(k));
+  }
+  const leaf='.map-read[href="#ch01-s11"]';
+  await reachable(page,leaf);
+  await page.tap(leaf);
+  await page.waitForSelector("#ch01-s11:visible");
+  const heading=await page.locator("#ch01-s11").boundingBox();
+  assert.ok(heading.y>=(await page.locator("header").boundingBox()).height && heading.y<812);
+  await resize(375,759);
+  await page.goBack();
+  await page.waitForSelector("#map-stage:visible");
+  for(const [w,h] of [[375,759],[812,375],[375,812]]) {
+    await resize(w,h);
+    await reachable(page,leaf);
+  }
+  await tap("#map-reset");
+  await tap("#map-more");
+  await resize(375,754);
+  await reachable(page,'.map-read[href="#ch01"]');
+  await tap("#map-reset");
+  await keepSearch(page);
+  for(const [w,h] of [[320,568],[375,812],[430,932],[568,320],[844,390]]) {
+    await resize(w,h);
+    await tap("#map-reset");
+    if(engine==="chromium") {
+      await gestures(page);
+      await tap("#map-reset");
+    }
+    await reachable(page,arrow("0-0"));
+    await tap(arrow("0-0"));
+    await reachable(page,arrow("0-0"));
+    await reachable(page,arrow("0-0-0"));
+    await tap(arrow("0-0"));
+    if(w>h) continue;
+    await tap(arrow("0-6"));
+    await reachable(page,arrow("0-6"));
+    await tap(arrow("0-6-0"));
+    await reachable(page,arrow("0-6-0"));
+    for(let i=0;i<6;i++) await reachable(page,node("0-6-0-"+i)+" .map-read");
+    await tap(arrow("0-6-0"));
+    assert.equal(await page.locator(node("0-6-0-0")).count(),0);
+  }
+  await resize(320,568);
+  await tap("#map-reset");
+  for(let i=0;i<4 && await page.isEnabled("#map-more");i++) await tap("#map-more");
+  await geometry(page,await inventory(page));
+  await connections(page);
+  await tap("#map-fit");
+  for(const id of ["scale","plus","plus","plus","plus","plus"]) {
+    await tap("#map-"+id);
+    await noBlank(page);
+  }
+  console.log("窄屏箭头、搜索、横竖屏切换、短屏定位及返回原分支通过");
+  if(engine==="chromium") console.log("五种手机视口的单指拖动和双指缩放通过");
 }
 
 (async()=>{
@@ -235,6 +391,7 @@ async function mobile(page) {
   try {
     for(const narrow of [false,true]) {
       const ctx=await browser.newContext({reducedMotion:"reduce",hasTouch:narrow,
+        isMobile:narrow && engine!=="firefox",deviceScaleFactor:narrow?2:1,
         viewport:narrow?{width:375,height:812}:{width:1440,height:900}});
       const errors=[];
       ctx.on("page",p=>p.on("pageerror",err=>errors.push(err.message)));
