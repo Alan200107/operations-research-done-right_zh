@@ -28,6 +28,14 @@ def integer(value, field):
 
 
 def validate(tasks):
+    """待排表中不能再次安排早班已经完成的工序。"""
+    repeated = COMPLETED.keys() & tasks.keys()
+    if repeated:
+        raise ValueError(f"已完工工序混入待排表 {sorted(repeated)}")
+    _validate_rows(tasks)
+
+
+def _validate_rows(tasks):
     """每单两道工序。只有早班记录能补足省略的前序。"""
     if not tasks:
         raise ValueError("工序表为空")
@@ -65,7 +73,7 @@ def source_rows(path=SOURCE):
     expected = {j + k for j in "ABCD" for k in "12"}
     if raw.keys() != expected:
         raise ValueError(f"缺失 {expected - raw.keys()}，多余 {raw.keys() - expected}")
-    validate(raw)
+    _validate_rows(raw)
     for j in "ABCD":
         if any(raw[j+"1"][k] != raw[j+"2"][k] for k in ("release", "due", "weight")):
             raise ValueError(f"{j} 两道工序的释放时刻、交期或权重不一致")

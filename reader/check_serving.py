@@ -24,6 +24,11 @@ def rejects(label, fn, *args, **kwargs):
 
 
 def counterexamples():
+    for q in (0, -1, 1.01, float("nan")):
+        rejects("越界的分位水平", serving.quantile, [1, 2], q)
+    expect(serving.quantile(reversed(range(1, 101)), .07) == 7, "分位点进位错误")
+    expect(serving.quantile([3, 1], 1) == 3, "最大值错误")
+    expect(serving.quantile([], .95) is None, "无有效样本时应返回 None")
     base = [Job(0, 8, 1)]
     later = [Job(1000, 8, 1)]
     row = Row(0, 1000, 1006, 1006)

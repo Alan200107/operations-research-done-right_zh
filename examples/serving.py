@@ -1,6 +1,7 @@
 """项目 C：同一批合成请求，三种单请求规则和一种动态组批。时间单位为毫秒。"""
 from collections import Counter
 from dataclasses import dataclass
+from fractions import Fraction
 from math import ceil, isfinite
 from random import Random
 
@@ -106,7 +107,11 @@ def simulate(jobs, lengths, rule, kv=192):
 
 
 def quantile(xs, q):
-    return sorted(xs)[ceil(len(xs) * q) - 1] if xs else None
+    """按十进制概率取升序第 ceil(q*m) 项，避免 0.07 * 100 略大于 7。"""
+    if not 0 < q <= 1:
+        raise ValueError("分位水平须满足 0 < q ≤ 1")
+    values = sorted(xs)
+    return values[ceil(len(values) * Fraction(str(q))) - 1] if values else None
 
 
 def verify(jobs, lengths, rows, kv=192):

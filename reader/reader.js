@@ -31,6 +31,7 @@
     }]))
   });
 
+  const validMinutes = m => m === null || (Number.isInteger(m) && m >= 0 && m <= 99999);
   function validate(data,version=2) {
     const ids = version===1 ? oldIds : fields.slice(2);
     if (data?.version !== version || typeof data.night !== "boolean" ||
@@ -40,8 +41,13 @@
     }
     for (const id of ids) {
       const r = data.units[id];
+      // 旧版浏览器曾允许 1.00000001 这类近似整数通过 step=1 校验。
+      // 仅在读取时纠正微小尾差，避免一条用时令整本笔记不可读。
+      const m = r?.minutes;
+      if (Number.isFinite(m) && m >= 0 && m <= 99999 && Math.abs(m-Math.round(m)) <= 1e-7)
+        r.minutes = Math.round(m);
       if (typeof r?.note !== "string" || typeof r.done !== "boolean" ||
-          !(r.minutes === null || (Number.isInteger(r.minutes) && r.minutes >= 0 && r.minutes <= 99999)) ||
+          !validMinutes(r.minutes) ||
           !Array.isArray(r.answers) || r.answers.length !== 3 ||
           !r.answers.every(v => ["", "对", "错"].includes(v))) throw Error("单元数据不完整");
     }
@@ -147,7 +153,8 @@
       total += r.minutes || 0;
       estimated += r.done ? (r.minutes ?? Number(p.dataset.hours)*60)
         : Math.max(Number(p.dataset.hours)*60,r.minutes || 0);
-      attempted += r.answers.filter(Boolean).length;
+      // 旧备份可能在没有判断题的项目里也带有答案。仅统计实际显示的题。
+      attempted += all(".quiz [aria-pressed=true]",p).length;
       correct += all(".pass",p).length;
     }
     $("progress").value = count;
@@ -192,10 +199,11 @@
       editUnit(r => {r.note = value;}, true);
     };
     mins.oninput = () => {
-      error.hidden = mins.validity.valid;
-      mins.setAttribute("aria-invalid",String(!mins.validity.valid));
-      if (!mins.validity.valid) return;
       const value = mins.value === "" ? null : Number(mins.value);
+      const valid = mins.validity.valid && validMinutes(value);
+      error.hidden = valid;
+      mins.setAttribute("aria-invalid",String(!valid));
+      if (!valid) return;
       editUnit(r => {r.minutes = value;});
     };
     mins.onblur = () => {

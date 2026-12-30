@@ -6,14 +6,23 @@ from scipy.optimize import Bounds, LinearConstraint, linprog, milp
 def variable_cost(capacity, rate=5):
     if not isfinite(capacity) or capacity < 0 or not isfinite(rate):
         raise ValueError("容量须为非负有限数，单价须为有限数")
-    # x + y ≥ 12 改写成 -x - y ≤ -12。x 是自有工时，y 是外包工时。
+    if rate < 0:
+        raise ValueError("外包量没有上限，负单价使目标无界")
+    # 自有工时 x 每单位成本为 2。若 x > 12，减到 12 仍可行且严格省钱。
+    cap = min(capacity, 12)
     result = linprog([2, rate], A_ub=[[-1, -1]], b_ub=[-12],
-                     bounds=[(0, capacity), (0, None)])
+                     bounds=[(0, cap), (0, None)])
     if not result.success:
         raise RuntimeError(result.message)
     x, y = result.x
-    if min(x, y, capacity - x, x + y - 12) < -1e-8:
-        raise RuntimeError("原始工时约束未通过")
+    # 优先用便宜的工时，独立复核最小费用。单价相同无需指定唯一方案。
+    own = cap if rate >= 2 else 0
+    expected = 2*own + rate*(12-own)
+    if (min(x, y, capacity - x, x + y - 12) < -1e-8
+            or not isfinite(result.fun)
+            or not isclose(2*x + rate*y, result.fun, abs_tol=1e-8)
+            or not isclose(result.fun, expected, abs_tol=1e-8)):
+        raise RuntimeError("原始工时或最小费用未通过复核")
     return result.fun
 
 

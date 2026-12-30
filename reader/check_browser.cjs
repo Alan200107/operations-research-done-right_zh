@@ -108,6 +108,8 @@ async function exercises(page) {
     assert.ok((await page.locator("#"+id+" .lab output").textContent()).includes(result),id);
   }
   await page.goto(url+"#cA");
+  const timeline=page.locator("#cA details").filter({has:page.locator(".gantt")});
+  if (!await timeline.evaluate(d=>d.open)) await timeline.locator("summary").click();
   const values=["3 → 2","6 → 6","11 → 3","19 → 19"];
   for (const [i,want] of values.entries()) {
     await page.locator(".gantt button").nth(i).click();
@@ -120,14 +122,24 @@ async function records(page,context) {
   await page.goto(url+"#ch01");
   await other.goto(url+"#ch04");
   const note="临界点 <b>12</b>";
+  await page.bringToFront();
+  await page.click("#ch01 textarea");
   await page.fill("#ch01 textarea",note);
+  await other.bringToFront();
+  await other.click("#ch04 textarea");
   await other.fill("#ch04 textarea","第二个标签页");
+  await page.bringToFront();
   await page.reload();
   assert.equal(await page.inputValue("#ch01 textarea"),note);
   assert.equal(await page.inputValue("#ch04 textarea"),"第二个标签页");
   await other.close();
   const mins=page.locator("#ch01 input[type=number]");
   await mins.fill("91"); await mins.fill("-2"); await mins.blur();
+  assert.equal(await mins.inputValue(),"91");
+  await mins.fill("1.00000001"); await mins.blur();
+  assert.equal(await mins.inputValue(),"91");
+  await page.reload();
+  assert.equal(await page.inputValue("#ch01 textarea"),note);
   assert.equal(await mins.inputValue(),"91");
   await page.locator("#ch01 .picks button").nth(1).click();
   await page.check("#ch01 input[type=checkbox]");
@@ -165,6 +177,9 @@ async function records(page,context) {
     old.units.c01=data.units.ch01;
     for(const id of ["c15","c19","c20"]) old.units[id].answers=["对","对","错"];
     const migratedAnswers=async()=>{
+      const selected=await a.locator(".quiz [aria-pressed=true]").count();
+      assert.equal(selected,25);
+      assert.ok((await a.textContent("#stats")).includes(" / "+selected+" 道已答题"));
       for(const id of ["ch17","ch21","ch22"]){
         const feedback=await a.locator("#"+id+" .picks output").allTextContents();
         assert.deepEqual(feedback,["再想一想","正确",id==="ch21" ? "" : "正确"]);
@@ -212,7 +227,13 @@ async function records(page,context) {
     await a.reload();
     assert.equal(await a.inputValue("#ch06 textarea"),"记录 c05");
     await Promise.all([a.goto(url+"#ch02"),b.goto(url+"#ch03")]);
-    await Promise.all([a.fill("#ch02 textarea","两台机器"),b.fill("#ch03 textarea","双重检查")]);
+    // 两页并发写入不同章节。后台页不能与前台页同时获得键盘焦点。
+    const input=(tab,id,value)=>tab.locator(id+" textarea").evaluate((el,text)=>{
+      el.value=text;
+      el.dispatchEvent(new Event("input",{bubbles:true}));
+    },value);
+    await Promise.all([input(a,"#ch02","两台机器"),input(b,"#ch03","双重检查")]);
+    await a.bringToFront();
     await a.reload();
     assert.equal(await a.inputValue("#ch02 textarea"),"两台机器");
     assert.equal(await a.inputValue("#ch03 textarea"),"双重检查");
@@ -225,6 +246,13 @@ async function records(page,context) {
     const tab=await damaged.newPage(), badKey="operations-research-zh-v2:ch01";
     tab.setDefaultTimeout(6000);
     await tab.goto(url+"#record");
+    await tab.evaluate(k=>localStorage.setItem(k,JSON.stringify({
+      generation:"",value:{minutes:1.00000001,note:"原笔记",answers:["错","",""],done:true}
+    })),badKey);
+    await tab.reload();
+    assert.equal(await tab.inputValue("#ch01 textarea"),"原笔记");
+    assert.equal(await tab.inputValue("#ch01 input[type=number]"),"1");
+    assert.ok(!await tab.isVisible("#warning"));
     await tab.evaluate(k=>localStorage.setItem(k,"{"),badKey);
     await tab.reload();
     assert.ok(await tab.isVisible("#warning"));

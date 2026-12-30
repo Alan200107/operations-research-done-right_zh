@@ -190,7 +190,7 @@ def examples(directory):
 
 
 def regressions(directory):
-    from examples import fixtures as fixture, formulations, portfolio, replay, schedule, workshop
+    from examples import fixtures as fixture, formulations, linear, portfolio, replay, schedule, workshop
 
     def reject(error, fn, *args):
         try:
@@ -199,6 +199,10 @@ def regressions(directory):
             return
         require(False, f"{fn.__name__} 未拒绝错误输入")
 
+    for rate in (-1, -1e-8):
+        reject(ValueError, linear.variable_cost, 10, rate)
+    for capacity, rate in [(12+5e-9, 1e7), (12+5e-8, 5), (10, 2)]:
+        require(linear.variable_cost(capacity, rate) == 24, "工时费用受容量容差影响")
     reject(ValueError, portfolio.solve, 7)
     reject(ValueError, portfolio.check, 4, (0.8, 0.2), 0.4)
     reject(ValueError, formulations.verify, [8, 4, 0], [1e-7, 1, 0], 30)
@@ -263,6 +267,18 @@ def main():
     for name, line, code in blocks:
         require(code.strip(), f"{name}:{line} 空代码块")
         results.setdefault(name, []).append(run(f"{name}:{line}", "-", code=code))
+        if "def best(cost)" in code or "def schedule(graph, machines)" in code:
+            calls = (["best([])", "best([[1],[2,3]])", "best([[float('nan')]])"]
+                     if "def best(cost)" in code else ["schedule({'甲':{'A'},'乙':{'A'}},'AA')"])
+            for call in calls:
+                run("指派输入校验", "-O", "-", code=code+f"""
+try:
+    {call}
+except ValueError:
+    pass
+else:
+    raise RuntimeError("错误接受输入")
+""")
         if name == "chapters/03.md" and "def verify(" in code:
             # 直接运行正文检查器。外包比 2 少一个浮点间距时不可行，多一个时严格次优。
             probes = """
@@ -276,6 +292,8 @@ print(verify((9, 3), (6.5, 4.5)))
         if name == "chapters/13.md" and "def violations(" in code:
             probes = """
 import csv
+if violations(cross, 1, iter(reversed(cross))) != ([], 8):
+    raise ValueError("错误消耗资格表迭代器")
 for rows, k, edges, expected in [
     (cross, 1, allowed, ([], 8)),
     (diag, 2, limited, ([], 2)),
@@ -295,7 +313,8 @@ for rows in (cross[:1], cross + cross[:1]):
             run("导出行验解与计价", "-O", "-", code=code+probes)
         if name == "chapters/17.md" and "def evaluate(" in code:
             probes = """
-for route in ([0,1,2,3,4,0], [0,1,2,3,4,5], [0,1,2,3,4,4,0]):
+for route in ([0,1,2,3,4,0], [0,1,2,3,4,5], [0,1,2,3,4,4,0],
+              [False,True,2,3,4,5,0], [0,1,2,3,4.0,5,0]):
     try:
         evaluate(route)
     except ValueError:

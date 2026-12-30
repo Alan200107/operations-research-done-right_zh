@@ -52,6 +52,12 @@ def fault_injection():
 
 def incomplete_jobs():
     tasks = workshop.read_tasks(True)
+    done = {row["job"]+"1": row for row in workshop.source_rows() if row["operation"] == "1"}
+    for op in workshop.COMPLETED:
+        repeat = {**tasks, op: done[op]}
+        for fn, args in [(workshop.edd, (repeat, False)), (schedule.optimize, (repeat, False)),
+                         (schedule.check, ([], repeat, False))]:
+            reject(ValueError, "已完工", fn, *args)
     pair = {"J901"+k: dict(tasks["D"+k], job="J901") for k in "12"}
     workshop.validate(pair)
     for plan in (workshop.edd(pair, False), schedule.solve(pair, False)):
