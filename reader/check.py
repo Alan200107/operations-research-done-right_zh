@@ -270,6 +270,10 @@ def main():
     require(list(docs) == ["README.md", *CHAPTERS, *PROJECTS], "章节或项目文件不齐")
     catalog(docs)
     outline = (ROOT / "MINDMAP.md").read_text(encoding="utf-8")
+    # GitHub 的 Markdown 公式渲染器拒绝此宏，即使 Pandoc 可以在阅读器中显示。
+    for name, text in [*docs.items(), ("MINDMAP.md", outline)]:
+        require(r"\operatorname" not in text,
+                f"{name} 中的算子名请用 GitHub 支持的 " + r"\mathrm 排版")
     local += links("MINDMAP.md", outline)
     require(outline.count("<details") == outline.count("</details>") > 0, "仓库导图折叠区不完整")
     page = (ROOT / "index.html").read_text(encoding="utf-8")

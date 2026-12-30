@@ -333,7 +333,7 @@
 <details>
 <summary>多面体的可行点是极点，当且仅当活跃约束法向量张成全空间</summary>
 
-**核心公式**　$`\operatorname{rank}(A_I)=n`$
+**核心公式**　$`\mathrm{rank}(A_I)=n`$
 
 **直观理解**　在 n 维空间里，把可行点处取等号的约束法向量排成矩阵。满秩说明没有能沿正反两向移动的非零方向。
 
@@ -1050,7 +1050,7 @@
 <details>
 <summary>组合目标 wᵀΣw/2 的 Hessian 为 Σ，因 dᵀΣd 是方差，故 Σ 半正定</summary>
 
-**核心公式**　$`d^\top\Sigma d=\operatorname{Var}(d^\top R)`$
+**核心公式**　$`d^\top\Sigma d=\mathrm{Var}(d^\top R)`$
 
 **直观理解**　R 为随机收益向量。任意方向 d 上的曲率等于相应线性组合的方差，不会为负。
 
